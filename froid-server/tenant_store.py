@@ -2654,6 +2654,159 @@ class TenantStore:
             for row in rows
         ]
 
+    # -- Leitura de Governança: onde cada função existe (migration 059) -------
+
+    def nr1_function_groups(
+        self, *, organization_id: str, membership_id: str
+    ) -> list[dict]:
+        """Os grupos de exposição ativos, cada um com os estabelecimentos dele.
+
+        `people` é a SOMA da cobertura, e não o `headcount` gravado na unidade:
+        é a soma que diz quantas pessoas a função tem de verdade, e a gravação
+        abaixo mantém as duas iguais.
+        """
+        if not self.enabled or not self.runtime_database_url:
+            raise RuntimeError("dual persistence and runtime role are required")
+        with self._connect(runtime=True) as connection:
+            with connection.transaction():
+                self._nr1_session(connection, organization_id, membership_id)
+                rows = connection.execute(
+                    """
+                    SELECT unit.id, unit.name, unit.headcount,
+                           coalesce(json_agg(json_build_object(
+                               'establishment_unit_id', endereco.id,
+                               'name', endereco.name,
+                               'headcount', cobertura.headcount)
+                             ORDER BY endereco.name)
+                             FILTER (WHERE cobertura.unit_id IS NOT NULL), '[]'::json)
+                    FROM organization_units unit
+                    LEFT JOIN organization_unit_coverage cobertura
+                      ON cobertura.unit_id = unit.id
+                     AND cobertura.organization_id = unit.organization_id
+                    LEFT JOIN organization_units endereco
+                      ON endereco.id = cobertura.establishment_unit_id
+                    WHERE unit.organization_id = %s
+                      AND unit.unit_type = 'exposure_group'
+                      AND unit.status = 'active'
+                    GROUP BY unit.id, unit.name, unit.headcount
+                    ORDER BY unit.name
+                    """,
+                    (organization_id,),
+                ).fetchall()
+        grupos = []
+        for row in rows:
+            cobertura = row[3]
+            if isinstance(cobertura, (str, bytes)):
+                cobertura = json.loads(cobertura)
+            enderecos = [
+                {
+                    "establishment_unit_id": str(item["establishment_unit_id"]),
+                    "name": item["name"],
+                    "headcount": int(item["headcount"]),
+                }
+                for item in cobertura
+            ]
+            grupos.append({
+                "unit_id": str(row[0]),
+                "name": row[1],
+                "headcount": int(row[2]),
+                "coverage": enderecos,
+                "establishments": len(enderecos),
+                "people": sum(item["headcount"] for item in enderecos),
+            })
+        return grupos
+
+    def nr1_set_function_coverage(
+        self, *, organization_id: str, membership_id: str, unit_id: str,
+        entries: list[dict],
+    ) -> dict:
+        """Substitui, numa transação, os estabelecimentos de um grupo por função.
+
+        Substituir, e não somar: a tela manda a coluna inteira da função, e o
+        que não veio deixou de existir (gerente que saiu, loja fechada). O
+        efetivo do grupo passa a ser a soma — um total digitado à parte poderia
+        divergir dela, e seria o número errado a decidir o piso de anonimato.
+        """
+        if not self.enabled or not self.runtime_database_url:
+            raise RuntimeError("dual persistence and runtime role are required")
+        unit_id = str(uuid.UUID(str(unit_id)))
+        limpas: dict[str, int] = {}
+        for entry in entries or []:
+            if not isinstance(entry, dict):
+                raise ValueError("cada linha da cobertura precisa ser um objeto")
+            try:
+                endereco = str(uuid.UUID(str(entry.get("establishment_unit_id"))))
+            except (TypeError, ValueError):
+                raise ValueError("estabelecimento inválido na cobertura")
+            try:
+                pessoas = int(entry.get("headcount"))
+            except (TypeError, ValueError):
+                raise ValueError("número de pessoas inválido na cobertura")
+            if pessoas < 0:
+                raise ValueError("número de pessoas não pode ser negativo")
+            if endereco in limpas:
+                raise ValueError("estabelecimento repetido na cobertura")
+            if pessoas:
+                limpas[endereco] = pessoas
+        with self._connect(runtime=True) as connection:
+            with connection.transaction():
+                self._nr1_session(connection, organization_id, membership_id)
+                grupo = connection.execute(
+                    """
+                    SELECT unit_type, status FROM organization_units
+                    WHERE id = %s AND organization_id = %s
+                    FOR UPDATE
+                    """,
+                    (unit_id, organization_id),
+                ).fetchone()
+                if not grupo:
+                    raise ValueError("grupo inexistente nesta organização")
+                if grupo[0] != "exposure_group" or grupo[1] != "active":
+                    raise ValueError("só um grupo por função ativo tem estabelecimentos cobertos")
+                if limpas:
+                    ativos = {
+                        str(linha[0])
+                        for linha in connection.execute(
+                            """
+                            SELECT id FROM organization_units
+                            WHERE organization_id = %s AND unit_type = 'site'
+                              AND status = 'active' AND id = ANY(%s::uuid[])
+                            """,
+                            (organization_id, list(limpas)),
+                        ).fetchall()
+                    }
+                    if ativos != set(limpas):
+                        raise ValueError(
+                            "a cobertura cita estabelecimento inexistente ou arquivado"
+                        )
+                connection.execute(
+                    "DELETE FROM organization_unit_coverage "
+                    "WHERE unit_id = %s AND organization_id = %s",
+                    (unit_id, organization_id),
+                )
+                for endereco, pessoas in limpas.items():
+                    connection.execute(
+                        """
+                        INSERT INTO organization_unit_coverage
+                            (organization_id, unit_id, establishment_unit_id, headcount)
+                        VALUES (%s,%s,%s,%s)
+                        """,
+                        (organization_id, unit_id, endereco, pessoas),
+                    )
+                connection.execute(
+                    """
+                    UPDATE organization_units SET headcount = %s, updated_at = now()
+                    WHERE id = %s AND organization_id = %s
+                    """,
+                    (sum(limpas.values()), unit_id, organization_id),
+                )
+        for grupo in self.nr1_function_groups(
+            organization_id=organization_id, membership_id=membership_id
+        ):
+            if grupo["unit_id"] == unit_id:
+                return grupo
+        raise ValueError("grupo inexistente nesta organização")
+
     def nr1_update_unit(
         self,
         *,

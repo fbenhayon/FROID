@@ -371,7 +371,9 @@ describe("efetivo zero não trava a etapa de valor", () => {
 
   it("nenhuma porta leva à etapa de valor com efetivo 0", () => {
     expect(PAGINA_CORRIDA).toContain("disabled={!estabelecimentos.length || !efetivoTotal}");
-    expect(PAGINA_CORRIDA).toContain("if (numero >= 4 && !efetivoTotal)");
+    // Valor passou a ser a etapa 5 em 30/11/2026, com "Funções de liderança"
+    // na 4 — que não exige efetivo, só estabelecimento.
+    expect(PAGINA_CORRIDA).toContain("if (numero >= 5 && !efetivoTotal)");
   });
 
   it("o Explica abre na resposta desse caso", () => {

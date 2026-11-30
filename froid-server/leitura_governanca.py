@@ -40,6 +40,43 @@ ESTABELECIMENTOS_MINIMOS = 20
 PESSOAS_NA_FUNCAO_MINIMAS = 40
 
 
+def situacao_do_grupo(nome: str, estabelecimentos: int, pessoas: int) -> dict:
+    """O que um grupo de exposição pode fazer, dito pela regra, e não pela tela.
+
+    Três situações, e cada uma pede uma ação diferente de quem cadastra:
+
+    * sem estabelecimento: o resultado sairia do inventário sem dizer onde está
+      o risco (NR-1 1.5.3.1.1.1). Não pode receber convite.
+    * um estabelecimento só: é um grupo homogêneo de exposição comum, lido com o
+      piso de recorte de sempre. Não é Leitura de Governança.
+    * vários estabelecimentos: é uma função atravessando endereços. Só é lida
+      separadamente com PESSOAS_NA_FUNCAO_MINIMAS ou mais.
+    """
+    estabelecimentos = int(estabelecimentos or 0)
+    pessoas = int(pessoas or 0)
+    if estabelecimentos == 0:
+        return {
+            "atravessa": False, "lida_separadamente": False, "convidavel": False,
+            "motivo": (
+                f"“{nome}” ainda não tem estabelecimentos cadastrados: informe onde "
+                "a função existe e quantas pessoas a ocupam em cada endereço."
+            ),
+        }
+    if estabelecimentos == 1:
+        return {"atravessa": False, "lida_separadamente": True, "convidavel": True, "motivo": ""}
+    if pessoas < PESSOAS_NA_FUNCAO_MINIMAS:
+        return {
+            "atravessa": True, "lida_separadamente": False, "convidavel": False,
+            "motivo": (
+                f"“{nome}” reúne {pessoas} pessoa(s) em {estabelecimentos} "
+                f"estabelecimentos; abaixo de {PESSOAS_NA_FUNCAO_MINIMAS} a função não "
+                "é lida separadamente. Una-a a outra função de liderança ou convide "
+                "essas pessoas pelo setor da equipe de cada estabelecimento."
+            ),
+        }
+    return {"atravessa": True, "lida_separadamente": True, "convidavel": True, "motivo": ""}
+
+
 def pode_oferecer(estabelecimentos: int | None) -> bool:
     """A proposta pode apresentar o adicional a esta empresa?
 

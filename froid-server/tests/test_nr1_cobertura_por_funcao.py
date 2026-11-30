@@ -137,6 +137,69 @@ class AListagemDizOnde(unittest.TestCase):
         # A linha original não é alterada: a mesma lista serve às 40 lojas.
         self.assertIsNone(linha["site_name"])
 
+
+class OCadastroDasFuncoes(unittest.TestCase):
+    """Tela "Funções de liderança" (30/11/2026): onde cada função existe."""
+
+    def test_situacao_do_grupo(self):
+        import leitura_governanca as lg
+
+        minimo = lg.PESSOAS_NA_FUNCAO_MINIMAS
+        sem = lg.situacao_do_grupo("Gerentes", 0, 0)
+        self.assertFalse(sem["convidavel"])
+        self.assertIn("estabelecimentos", sem["motivo"])
+        um = lg.situacao_do_grupo("Equipe noturna", 1, 12)
+        self.assertTrue(um["convidavel"])
+        self.assertFalse(um["atravessa"])
+        poucos = lg.situacao_do_grupo("Supervisores", 12, minimo - 1)
+        self.assertFalse(poucos["convidavel"])
+        self.assertTrue(poucos["atravessa"])
+        self.assertIn(str(minimo), poucos["motivo"])
+        lida = lg.situacao_do_grupo("Gerentes", 40, minimo)
+        self.assertTrue(lida["convidavel"] and lida["lida_separadamente"] and lida["atravessa"])
+
+    def test_gravacao_substitui_a_coluna_e_o_efetivo_e_a_soma(self):
+        corpo = STORE[STORE.index("def nr1_set_function_coverage("):]
+        corpo = corpo[: corpo.index("def nr1_update_unit(")]
+        self.assertLess(
+            corpo.index("DELETE FROM organization_unit_coverage"),
+            corpo.index("INSERT INTO organization_unit_coverage"),
+        )
+        self.assertIn("UPDATE organization_units SET headcount = %s", corpo)
+        self.assertIn("(sum(limpas.values()), unit_id, organization_id)", corpo)
+        self.assertIn("status = 'active' AND id = ANY(%s::uuid[])", corpo)
+        self.assertIn('grupo[0] != "exposure_group"', corpo)
+        self.assertIn("FOR UPDATE", corpo)
+
+    def test_rotas_com_as_permissoes_da_estrutura(self):
+        leitura = MAIN[MAIN.index("async def nr1_leitura_governanca("):]
+        leitura = leitura[: leitura.index("@app.put")]
+        self.assertIn('"nr1.unit.list"', leitura)
+        gravacao = MAIN[MAIN.index("async def nr1_set_unit_coverage("):]
+        gravacao = gravacao[: gravacao.index("def _nr1_declared_findings(")]
+        self.assertIn('"nr1.unit.manage"', gravacao)
+
+    def test_convite_para_grupo_que_nao_pode_ser_lido_e_recusado(self):
+        """Decisão do dono, 30/11/2026: o servidor recusa, e não só avisa."""
+        rota = MAIN[MAIN.index("async def create_nr1_invitations("):]
+        rota = rota[: rota.index("_record_tenant_success(")]
+        self.assertLess(
+            rota.index("leitura_governanca.situacao_do_grupo("),
+            rota.index("TENANT_STORE.nr1_create_invitations("),
+        )
+        self.assertIn('if not situacao["convidavel"]:', rota)
+        self.assertIn("status_code=409, detail=situacao[\"motivo\"]", rota)
+
+    def test_o_adicional_so_entra_com_a_marcacao_e_e_recalculado(self):
+        aceite = MAIN[MAIN.index("async def nr1_pricing_acceptance("):]
+        aceite = aceite[: aceite.index("@app.post")]
+        self.assertIn('if body.get("leitura_governanca") is True:', aceite)
+        self.assertIn('calculo = {**calculo, "leituraGovernanca": resumo["adicional"]}', aceite)
+        resumo = MAIN[MAIN.index("def _nr1_leitura_governanca_resumo("):]
+        resumo = resumo[: resumo.index("@app.get")]
+        self.assertIn("pricing_nr1.adicional_leitura_governanca(", resumo)
+        self.assertIn("if disponivel and elegiveis and calculo:", resumo)
+
     def test_endpoint_aceita_o_estabelecimento_e_recusa_id_malformado(self):
         trecho = MAIN[MAIN.index("async def list_nr1_inventory("):]
         trecho = trecho[: trecho.index("declaracao_da_campanha")]

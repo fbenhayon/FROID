@@ -14,6 +14,7 @@ import {
 } from "../lib/nr1-representatividade";
 import { GlossarioDeSiglas, Sigla } from "../lib/siglas";
 import { Nr1ExplicaPainel } from "../components/nr1/Nr1ExplicaPainel";
+import { FuncoesLideranca, type ResumoDaGovernanca } from "../components/nr1/FuncoesLideranca";
 
 /**
  * Cadastro guiado da empresa contratante do NR-1.
@@ -57,7 +58,12 @@ function avisoDeRecorte(efetivo: number): string | null {
 
 const CONTATO = "froid@froid.com.br";
 
-const ETAPAS = ["A empresa", "Estabelecimentos", "Setores", "Valor", "Conferência"];
+// "Funções de liderança" (Leitura de Governança) entrou em 30/11/2026 entre
+// Setores e Valor: depende dos estabelecimentos e alimenta o valor. Valor e
+// Conferência passaram de 4 e 5 para 5 e 6.
+const ETAPAS = [
+  "A empresa", "Estabelecimentos", "Setores", "Funções de liderança", "Valor", "Conferência",
+];
 
 // Um so formato para os tres botoes do cabecalho.
 const BOTAO_NAV =
@@ -374,7 +380,7 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
   );
 
   // A etapa mais adiantada ja alcancada nesta visita. A Conferencia so abre
-  // depois que o valor foi registrado (confirmarValor leva ao passo 5);
+  // depois que o valor foi registrado (confirmarValor leva ao passo 6);
   // pular para ela pelo link seria contornar o aceite do valor.
   const [maisLonge, setMaisLonge] = useState(1);
   useEffect(() => {
@@ -390,10 +396,10 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
         : "Lendo os estabelecimentos cadastrados…";
     if (numero >= 3 && !estabelecimentos.length)
       return "Cadastre ao menos um estabelecimento primeiro.";
-    if (numero >= 4 && !efetivoTotal)
+    if (numero >= 5 && !efetivoTotal)
       return "Informe o efetivo dos estabelecimentos: o valor é calculado sobre ele.";
-    if (numero === 5 && maisLonge < 5)
-      return "Confirme o valor na etapa 4 para chegar à conferência.";
+    if (numero === 6 && maisLonge < 6)
+      return "Confirme o valor na etapa 5 para chegar à conferência.";
     return undefined;
   };
 
@@ -467,8 +473,28 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
   }, [organizationId, efetivoTotal, estabelecimentos.length]);
 
   useEffect(() => {
-    if (passo === 4) void carregarValor();
+    if (passo === 5) void carregarValor();
   }, [passo, carregarValor]);
+
+  // Leitura de Governança na etapa Valor: o adicional só aparece quando a
+  // estrutura cadastrada o sustenta, e o valor vem do servidor. A marcação
+  // nasce desmarcada — cadastrar funções para simular não é contratar.
+  const [governanca, setGovernanca] = useState<ResumoDaGovernanca | null>(null);
+  const [contratarGovernanca, setContratarGovernanca] = useState(false);
+  useEffect(() => {
+    if (passo !== 5 || !organizationId) return;
+    let ativo = true;
+    chamar(`/api/organizations/${organizationId}/nr1/leitura-governanca`)
+      .then((dados) => {
+        if (!ativo) return;
+        setGovernanca(dados as ResumoDaGovernanca);
+        if (!(dados as ResumoDaGovernanca).adicional) setContratarGovernanca(false);
+      })
+      .catch(() => ativo && setGovernanca(null));
+    return () => {
+      ativo = false;
+    };
+  }, [passo, organizationId]);
 
   /** Grava o valor aceito ao lado do aceite do contrato.
    *
@@ -489,15 +515,17 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
         body: JSON.stringify({
           accepted: true,
           monthly_total_cents: valor.monthlyTotalCents,
+          // A escolha, nunca o valor: o servidor recalcula o adicional.
+          leitura_governanca: Boolean(contratarGovernanca && governanca?.adicional),
         }),
       });
-      setPasso(5);
+      setPasso(6);
     } catch (e) {
       setErroDoValor(String((e as Error).message));
     } finally {
       setConfirmandoValor(false);
     }
-  }, [organizationId, valor]);
+  }, [organizationId, valor, contratarGovernanca, governanca]);
 
   useEffect(() => {
     loadLegalCatalog("BR")
@@ -1299,6 +1327,33 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
 
         {passo === 4 && (
           <section className="mt-6 space-y-4">
+            <h1 className="text-2xl font-black">Funções de liderança</h1>
+            <p className="text-xs font-black uppercase tracking-wide text-slate-400">
+              Etapa opcional
+            </p>
+            <FuncoesLideranca
+              organizationId={organizationId}
+              estabelecimentos={estabelecimentos}
+              onAlterou={() => void carregarUnidades()}
+            />
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setPasso(3)} className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-black">
+                Voltar
+              </button>
+              <button
+                type="button"
+                disabled={!efetivoTotal}
+                onClick={() => setPasso(5)}
+                className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-black text-amber-950 disabled:opacity-50"
+              >
+                Continuar
+              </button>
+            </div>
+          </section>
+        )}
+
+        {passo === 5 && (
+          <section className="mt-6 space-y-4">
             <h1 className="text-2xl font-black">Valor mensal</h1>
             <p className="max-w-3xl text-sm text-slate-300">
               Calculado sobre a estrutura que você acabou de cadastrar:{" "}
@@ -1417,6 +1472,39 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
                   </div>
                 )}
 
+                {/* Leitura de Governança: só aparece quando a estrutura
+                    cadastrada a sustenta; o valor vem do servidor. */}
+                {governanca?.adicional && (
+                  <div className="rounded-xl border border-cyan-800 bg-cyan-950/30 p-5">
+                    <label className="flex items-start gap-3 text-sm text-slate-200">
+                      <input
+                        type="checkbox"
+                        className="mt-1"
+                        checked={contratarGovernanca}
+                        onChange={(e) => setContratarGovernanca(e.target.checked)}
+                      />
+                      <span>
+                        Quero contratar a <strong>{governanca.nome}</strong>: a
+                        liderança lida por função, atravessando os
+                        estabelecimentos. Adicional de{" "}
+                        <strong>{governanca.adicional.monthlyAddonLabel}</strong> por
+                        mês; total com o adicional:{" "}
+                        <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>.
+                      </span>
+                    </label>
+                    <p className="mt-2 text-xs leading-5 text-slate-400">
+                      Opcional. Não é necessário para cumprir a NR-1: a avaliação
+                      por estabelecimento e setor atende à norma sozinha.
+                    </p>
+                  </div>
+                )}
+                {governanca && !governanca.adicional && governanca.funcoes.length > 0 && governanca.motivo && (
+                  <p className="text-xs text-slate-400">
+                    Leitura de Governança indisponível para esta estrutura:{" "}
+                    {governanca.motivo}.
+                  </p>
+                )}
+
                 <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
                   <label className="flex items-start gap-3 text-sm text-slate-200">
                     {/* Nunca pre-marcada: aceite pre-marcado descreve um ato
@@ -1432,7 +1520,16 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
                       <strong>{valor.monthlyTotalLabel}</strong> para{" "}
                       {efetivoTotal} trabalhador(es) em {estabelecimentos.length}{" "}
                       estabelecimento(s), calculado pela tabela{" "}
-                      {valor.pricingTable.code} v{valor.pricingTable.version}.
+                      {valor.pricingTable.code} v{valor.pricingTable.version}
+                      {contratarGovernanca && governanca?.adicional ? (
+                        <>
+                          , acrescido de{" "}
+                          <strong>{governanca.adicional.monthlyAddonLabel}</strong> da{" "}
+                          {governanca.nome} (total de{" "}
+                          <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>)
+                        </>
+                      ) : null}
+                      .
                     </span>
                   </label>
                   <p className="mt-3 text-xs leading-5 text-slate-400">
@@ -1451,7 +1548,7 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => setPasso(3)}
+                onClick={() => setPasso(4)}
                 className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-black"
               >
                 Voltar
@@ -1468,7 +1565,7 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
           </section>
         )}
 
-        {passo === 5 && (
+        {passo === 6 && (
           <section className="mt-6">
             <h1 className="text-2xl font-black">Estrutura registrada</h1>
             <div className="mt-4 rounded-lg border border-slate-700 bg-slate-950 p-4">
@@ -1653,7 +1750,7 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
       </main>
       <Nr1ExplicaPainel
         organizationId={organizationId}
-        verbeteSugerido={passo === 4 || !efetivoTotal ? "valor-nao-calcula" : "setor-pequeno"}
+        verbeteSugerido={passo === 5 || !efetivoTotal ? "valor-nao-calcula" : "setor-pequeno"}
         contexto="Estrutura da empresa"
       />
       </div>
