@@ -695,6 +695,13 @@ class LeituraDeGovernancaNoPiloto(unittest.TestCase):
             destroy.index("DELETE FROM organization_units"),
         )
 
+    def test_relatorio_conta_so_as_campanhas_do_piloto(self):
+        """Campanha de teste aberta pela tela na mesma organização não reprova
+        o ciclo do piloto (produção, 30/11/2026)."""
+        relatorio = SOURCE[SOURCE.index("def report("):SOURCE.index("def destroy(")]
+        self.assertIn("id = ANY(%s::uuid[])", relatorio)
+        self.assertIn("[CAMPAIGN_BASE, CAMPAIGN_FOLLOW]", relatorio)
+
     def test_relatorio_reprova_linha_sem_endereco(self):
         relatorio = SOURCE[SOURCE.index("def report("):SOURCE.index("def destroy(")]
         self.assertIn("or inventario_sem_endereco != 0", relatorio)

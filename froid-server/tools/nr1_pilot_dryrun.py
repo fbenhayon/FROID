@@ -1991,10 +1991,15 @@ def report(connection) -> None:
     print()
     print(paint("ROAD MAP DOCUMENTAL DO PILOTO", BOLD))
     counts = {
+        # Só as DUAS campanhas do piloto. Em produção, pessoas abriram
+        # campanhas de teste pela tela nesta mesma organização ("Teste Piloto
+        # 2", em 09/09/2026), e contar todas reprovava o --create de
+        # 30/11/2026 sem que nada no ciclo do piloto estivesse errado — e o
+        # rollback desfazia a estrutura nova inteira.
         "campanhas encerradas": connection.execute(
             "SELECT count(*) FROM assessment_campaigns "
-            "WHERE organization_id=%s AND status='closed'",
-            (ORG_ID,),
+            "WHERE organization_id=%s AND status='closed' AND id = ANY(%s::uuid[])",
+            (ORG_ID, [CAMPAIGN_BASE, CAMPAIGN_FOLLOW]),
         ).fetchone()[0],
         "AEP concluídas": connection.execute(
             "SELECT count(*) FROM aep_assessments "
