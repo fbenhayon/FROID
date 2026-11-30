@@ -3,9 +3,10 @@
 Regra 2.7: o número tem uma fonte. Os limites (estabelecimentos, pessoas na
 mesma função) vivem em leitura_governanca.py; o percentual do adicional, em
 pricing_nr1.py (decisão do dono, 27/11/2026: 30% para quem optar pela
-avaliação horizontal). Site em quatro idiomas, proposta e kit são cópias, e
-este arquivo as confere — o glob alcança a próxima página que mencionar o
-adicional sem ninguém precisar lembrar.
+avaliação horizontal). Proposta, modelo do canal e kit são cópias, e este
+arquivo as confere. O site, desde 30/11/2026, diz só que existe um adicional,
+sem o percentual — e o glob alcança a próxima página que mencionar o adicional
+sem ninguém precisar lembrar.
 """
 
 import re
@@ -44,13 +45,17 @@ class OSiteCopiaAsFontes(unittest.TestCase):
                 self.assertIn('id="leitura-de-governanca"', texto)
                 self.assertIn('id="adicional-leitura-de-governanca"', texto)
 
-    def test_toda_pagina_que_cita_o_adicional_usa_o_percentual_do_motor(self):
+    def test_o_site_diz_que_ha_adicional_e_nao_publica_o_percentual(self):
+        """Decisão do dono, 30/11/2026: o site diz somente que existe um
+        adicional para quem optar por essa avaliação. O percentual fica na
+        proposta personalizada (pricing_nr1), que é onde o valor é calculado."""
+        avisos = ("valor adicional", "additional fee", "montant supplémentaire")
         paginas = list(paginas_que_citam_o_adicional())
         self.assertGreaterEqual(len(paginas), 5)
         for pagina, texto in paginas:
             with self.subTest(pagina=str(pagina.relative_to(SITE))):
-                citados = {int(n) for n in re.findall(r"(\d+)\s?%\s+(?:sobre|on|sur)", texto)}
-                self.assertEqual(citados, {PERCENTUAL})
+                self.assertEqual(re.findall(r"\d+\s?%", texto), [])
+                self.assertTrue(any(aviso in texto for aviso in avisos))
 
     def test_os_limites_sao_os_do_modulo(self):
         for pagina, texto in paginas_que_citam_o_adicional():
