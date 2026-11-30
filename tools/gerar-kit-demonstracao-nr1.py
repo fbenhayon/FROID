@@ -51,7 +51,6 @@ sys.path.insert(0, str(REPO / "froid-server"))
 
 import leitura_governanca  # noqa: E402
 import nr1_compliance  # noqa: E402
-import pricing_nr1  # noqa: E402
 
 FONTES = REPO / "froid-site-dev" / "site-assets" / "fonts" / "fontes.css"
 LOGO = REPO / "froid-site-dev" / "site-assets" / "img" / "froid-logo.png"
@@ -574,7 +573,8 @@ def documento_governanca(p: dict) -> str:
     """Adicional — Leitura de Governança, com o resultado do próprio piloto.
 
     Nada aqui é escrito à mão: grupos, endereços, níveis e respostas saem do
-    dossiê; os limites, de leitura_governanca; o percentual, de pricing_nr1.
+    dossiê; os limites, de leitura_governanca. O percentual do adicional não
+    aparece no kit (decisão do dono, 30/11/2026): ele vem na proposta.
     Dossiê sem grupo que atravesse endereços não tem esta página.
     """
     r = p["records"]
@@ -673,13 +673,13 @@ def documento_governanca(p: dict) -> str:
   <p class="mini">Quando a equipe melhora e a liderança das mesmas lojas não, a pressão não sumiu:
   mudou de camada. É o que um corte só por endereço não consegue mostrar.</p>
   {exemplo}
-  <h3>Quem pode contratar e quanto custa</h3>
+  <h3>Quem pode contratar</h3>
   <ul>
     <li>Empresas a partir de {leitura_governanca.ESTABELECIMENTOS_MINIMOS} estabelecimentos e com
     ao menos {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas numa mesma função de liderança,
     condição confirmada com o cadastro antes de abrir a campanha.</li>
-    <li>Adicional de {pricing_nr1.ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL}% sobre a mensalidade,
-    só para quem optar pela avaliação horizontal, cobrado a partir dessa confirmação.</li>
+    <li>Há um valor adicional para as empresas que optarem pela avaliação horizontal, cobrado a
+    partir dessa confirmação. O valor para a sua empresa vem na proposta.</li>
     <li>Não é necessário para cumprir a NR-1: a avaliação por estabelecimento e setor atende à
     norma sozinha.</li>
   </ul>

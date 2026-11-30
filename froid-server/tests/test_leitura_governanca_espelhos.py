@@ -183,8 +183,11 @@ class OKitCopiaAsFontes(unittest.TestCase):
         pagina = gerador[gerador.index("def documento_governanca("):gerador.index("def encerramento(")]
         self.assertIn("leitura_governanca.ESTABELECIMENTOS_MINIMOS", pagina)
         self.assertIn("leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS", pagina)
-        self.assertIn("pricing_nr1.ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL", pagina)
-        self.assertNotRegex(pagina, r"\b\d+\s?%")
+        # Decisão do dono, 30/11/2026: como no site, o kit diz só que há um
+        # adicional; o percentual vem na proposta.
+        self.assertNotIn("ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL", pagina)
+        self.assertNotRegex(pagina, r"\d+\s?%")
+        self.assertIn("Há um valor adicional", pagina)
         self.assertIn("documento_governanca(p)", gerador)
 
     def test_a_capa_nao_soma_estabelecimento_como_participante(self):
