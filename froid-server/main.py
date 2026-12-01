@@ -12349,6 +12349,10 @@ async def register_nr1_lead(request: Request):
 ORIGEM_KIT_NR1 = "kit-demonstracao-nr1"
 KIT_NR1_ARQUIVO = Path(__file__).resolve().parent / "assets" / "froid-kit-demonstracao-nr1.pdf"
 KIT_NR1_ROTA = "/api/kit-nr1/"
+# A planilha de estrutura e convites (tools/gerar-planilha-estrutura-nr1.py,
+# fórmulas recalculadas) vai junto com o kit, pelo mesmo token (01/12/2026).
+KIT_NR1_PLANILHA = Path(__file__).resolve().parent / "assets" / "froid-planilha-estrutura-nr1.xlsx"
+KIT_NR1_PLANILHA_ROTA = "/api/kit-nr1-planilha/"
 PROPOSTA_NR1_ROTA = "/api/proposta-nr1/"
 KIT_NR1_VALIDADE_HORAS = 24
 KIT_NR1_PAGINA_DO_FORMULARIO = "/nr1/apresentacao-nr1.html#pedir-kit"
@@ -12445,6 +12449,11 @@ async def _entregar_kit_nr1(lead: dict, retrato: Optional[dict] = None) -> tuple
             "plano de ação:\n\n"
             f"{link}\n\n"
             f"{proposta}"
+            "Junto vai a planilha de estrutura e convites. Ela mostra como "
+            "informar os estabelecimentos, os setores, os grupos por função e a "
+            "lista de convites (só matrícula ou código do contrato, sem nome, CPF "
+            "ou e-mail de ninguém), com as instruções na primeira aba:\n\n"
+            f"{_public_app_base_url() + KIT_NR1_PLANILHA_ROTA + token}\n\n"
             f"Os links são pessoais e valem por {validade}. Depois "
             "disso, basta pedir de novo no site.\n\n"
             "Os documentos do kit usam uma empresa fictícia, com dados simulados e sem "
@@ -12531,6 +12540,29 @@ async def baixar_kit_nr1(token: str, request: Request):
     vencido diz que venceu e manda pedir de novo; link desconhecido diz que não
     é um link do kit. O limite por IP impede varrer tokens no braço.
     """
+    return await _entregar_arquivo_do_kit(
+        token, request, KIT_NR1_ARQUIVO, "application/pdf",
+        'inline; filename="froid-kit-demonstracao-nr1.pdf"',
+    )
+
+
+@app.get(KIT_NR1_PLANILHA_ROTA + "{token}")
+async def baixar_planilha_do_kit_nr1(token: str, request: Request):
+    """A planilha de estrutura e convites, pelo mesmo link individual do kit.
+
+    Decisão do dono, 01/12/2026: "planilha vai junto com o kit". Mesmo token,
+    mesma validade e mesmas três respostas do PDF.
+    """
+    return await _entregar_arquivo_do_kit(
+        token, request, KIT_NR1_PLANILHA,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        'attachment; filename="FROID-NR1-planilha-estrutura-e-convites.xlsx"',
+    )
+
+
+async def _entregar_arquivo_do_kit(
+    token: str, request: Request, arquivo: Path, media_type: str, disposicao: str,
+):
     _rate_limit_guard(
         "kit-nr1", _client_ip(request), 30, 3600.0,
         "Muitas tentativas deste endereço. Tente novamente mais tarde.",
@@ -12548,16 +12580,17 @@ async def baixar_kit_nr1(token: str, request: Request):
             situacao = "indisponivel"
     if situacao == "valido":
         try:
-            conteudo = await asyncio.to_thread(KIT_NR1_ARQUIVO.read_bytes)
+            conteudo = await asyncio.to_thread(arquivo.read_bytes)
         except OSError:
-            LOGGER.exception(json.dumps({"event": "froid.kit_nr1_file_missing"}))
+            LOGGER.exception(json.dumps({"event": "froid.kit_nr1_file_missing",
+                                         "arquivo": arquivo.name}))
             situacao = "indisponivel"
         else:
             return Response(
                 content=conteudo,
-                media_type="application/pdf",
+                media_type=media_type,
                 headers={
-                    "Content-Disposition": 'inline; filename="froid-kit-demonstracao-nr1.pdf"',
+                    "Content-Disposition": disposicao,
                     "Cache-Control": "private, no-store",
                     "X-Robots-Tag": "noindex",
                 },

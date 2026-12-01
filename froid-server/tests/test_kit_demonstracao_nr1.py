@@ -54,6 +54,24 @@ class OKitSoSaiPorCadastroEPorEmail(unittest.TestCase):
         self.assertTrue(arquivo.read_bytes().startswith(b"%PDF"))
         self.assertIn('"assets" / "froid-kit-demonstracao-nr1.pdf"', MAIN)
 
+    def test_a_planilha_vai_junto_com_o_kit_pelo_mesmo_link(self):
+        """Decisão do dono, 01/12/2026: "planilha vai junto com o kit"."""
+        arquivo = SERVER_DIR / "assets" / "froid-planilha-estrutura-nr1.xlsx"
+        self.assertTrue(arquivo.is_file(), f"{arquivo} não existe: o link entregaria 503")
+        self.assertTrue(arquivo.read_bytes().startswith(b"PK"))  # xlsx é zip
+        self.assertIn('"assets" / "froid-planilha-estrutura-nr1.xlsx"', MAIN)
+        entrega = _funcao(MAIN, "_entregar_kit_nr1")
+        self.assertIn("KIT_NR1_PLANILHA_ROTA + token", entrega)
+        rota = _funcao(MAIN, "baixar_planilha_do_kit_nr1")
+        # O mesmo portão do PDF: token, validade e as três respostas.
+        self.assertIn("_entregar_arquivo_do_kit(", rota)
+        self.assertIn("_entregar_arquivo_do_kit(", _funcao(MAIN, "baixar_kit_nr1"))
+        portao = _funcao(MAIN, "_entregar_arquivo_do_kit")
+        self.assertIn("abrir_link_do_kit", portao)
+        self.assertIn('"expirado"', portao)
+        self.assertIn('"inexistente"', portao)
+        self.assertEqual(list((REPO / "froid-site-dev").rglob("*planilha-estrutura*")), [])
+
     def test_nenhum_pdf_do_kit_no_site_publico(self):
         for site in ("froid-site-dev", "froid-site"):
             achados = list((REPO / site).rglob("*kit*nr1*.pdf"))
@@ -90,7 +108,8 @@ class OKitSoSaiPorCadastroEPorEmail(unittest.TestCase):
         for situacao in ('"valido"', '"expirado"', '"inexistente"'):
             with self.subTest(situacao=situacao):
                 self.assertIn(situacao, abrir)
-        rota = _funcao(MAIN, "baixar_kit_nr1")
+        # Desde 01/12/2026 o PDF e a planilha passam pelo mesmo portão.
+        rota = _funcao(MAIN, "_entregar_arquivo_do_kit")
         for codigo in ("status_code=410", "status_code=404", "status_code=503"):
             with self.subTest(codigo=codigo):
                 self.assertIn(codigo, rota)
