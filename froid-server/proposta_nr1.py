@@ -148,15 +148,68 @@ def _adicional_governanca(estabelecimentos: int, mensal_centavos: int) -> Option
     """O adicional da Leitura de Governança, se a empresa pode contratá-lo."""
     if not leitura_governanca.pode_oferecer(estabelecimentos):
         return None
-    adicional = pricing_nr1.adicional_leitura_governanca(mensal_centavos)
+    # No pedido ainda não se sabe quantos grupos a empresa vai ler por função:
+    # a proposta grava as faixas do escalonamento, cada uma com os seus valores.
+    faixas = []
+    for faixa in pricing_nr1.faixas_leitura_governanca():
+        adicional = pricing_nr1.adicional_leitura_governanca(mensal_centavos, faixa["de"])
+        total = mensal_centavos + adicional
+        faixas.append({
+            **faixa,
+            "mensal": pricing_nr1.formatar_brl(adicional),
+            "total_com_adicional": pricing_nr1.formatar_brl(total),
+            "implantacao": pricing_nr1.formatar_brl(
+                pricing_nr1.implantacao_leitura_governanca(total)
+            ),
+        })
     return {
-        "percentual": pricing_nr1.ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL,
-        "mensal": pricing_nr1.formatar_brl(adicional),
-        "total_com_adicional": pricing_nr1.formatar_brl(mensal_centavos + adicional),
+        "faixas": faixas,
+        "implantacao_mensalidades": pricing_nr1.IMPLANTACAO_LEITURA_GOVERNANCA_MENSALIDADES,
     }
 
 
 # ---------------------------------------------------------------- página ---
+def _tabela_do_adicional(adicional: dict, mensal: str, e) -> str:
+    """A tabela do adicional, no formato do retrato que a proposta gravou.
+
+    Retrato a partir de 01/12/2026: faixas por número de grupos + implantação.
+    Retrato anterior: um percentual único, mostrado como foi proposto.
+    """
+    if "faixas" not in adicional:
+        return (
+            "<table>\n<tr><th>Adicional</th><th class=\"n\">Cálculo</th><th class=\"n\">Valor mensal</th></tr>\n"
+            f"<tr><td>{e(leitura_governanca.NOME)}</td><td class=\"n\">{e(adicional['percentual'])}% sobre "
+            f"{e(mensal)}</td><td class=\"n\">{e(adicional['mensal'])}</td></tr>\n"
+            "<tr class=\"total\"><td>Total mensal com o adicional</td><td class=\"n\"></td>"
+            f"<td class=\"n\">{e(adicional['total_com_adicional'])}</td></tr>\n</table>"
+        )
+    linhas = []
+    for f in adicional["faixas"]:
+        grupos = (
+            f"{f['de']} a {f['ate']} grupos" if f.get("ate")
+            else f"{f['de']} grupos ou mais"
+        )
+        if f.get("ate") and f["de"] == f["ate"]:
+            grupos = f"{f['de']} grupo" if f["de"] == 1 else f"{f['de']} grupos"
+        linhas.append(
+            f"<tr><td>{e(grupos)}</td><td class=\"n\">{e(f['percentual'])}% sobre {e(mensal)}</td>"
+            f"<td class=\"n\">{e(f['mensal'])}</td><td class=\"n\">{e(f['total_com_adicional'])}</td>"
+            f"<td class=\"n\">{e(f['implantacao'])}</td></tr>"
+        )
+    mensalidades = int(adicional.get("implantacao_mensalidades") or 1)
+    vezes = "uma mensalidade" if mensalidades == 1 else f"{mensalidades} mensalidades"
+    return (
+        "<table>\n<tr><th>Grupos lidos por função</th><th class=\"n\">Cálculo</th>"
+        "<th class=\"n\">Adicional mensal</th><th class=\"n\">Total mensal</th>"
+        "<th class=\"n\">Implantação</th></tr>\n"
+        + "\n".join(linhas)
+        + "\n</table>\n"
+        "<p class=\"mini\">O percentual é o da faixa do número de grupos confirmado na simulação "
+        "com o cadastro. Implantação (mapeamento da estrutura, dos grupos e dos prestadores): "
+        f"{vezes} com o adicional, cobrada uma única vez, na entrega do primeiro relatório.</p>"
+    )
+
+
 def _data(iso: str) -> str:
     try:
         return date.fromisoformat(str(iso)).strftime("%d/%m/%Y")
@@ -213,27 +266,26 @@ def renderizar(r: dict) -> str:
         # retrato, calculados por pricing_nr1 no pedido.
         governanca = f"""<div class="adicional">
 <h3>Adicional opcional — {e(leitura_governanca.NOME)}</h3>
-<p>Com {estab}, a {e(r['empresa'])} pode contratar a leitura da liderança por função: gerentes,
-subgerentes ou supervisores lidos como um grupo que atravessa os endereços, com o resultado
-lançado no inventário de cada estabelecimento onde a função existe. No inventário de cada
-endereço, a equipe e a liderança aparecem lado a lado, o que mostra se o risco nasce na política
-da empresa, na camada de liderança ou no local.</p>
+<p>Com {estab}, a {e(r['empresa'])} pode contratar a avaliação por função: a liderança
+(gerentes, subgerentes, supervisores) ou uma atividade de linha de frente (atendimento, vendas,
+consultoria, operação) lida como um grupo que atravessa os endereços, com o resultado lançado no
+inventário de cada estabelecimento onde o grupo existe. No inventário de cada endereço, os grupos
+aparecem lado a lado, o que mostra se o risco nasce na política da empresa, numa camada da
+organização ou no local.</p>
 <ul>
-  <li>Condição: ao menos {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas numa mesma função
-  de liderança, confirmada pela simulação com o cadastro antes de abrir a campanha. A cobrança do
-  adicional só começa depois dessa confirmação.</li>
+  <li>Condição: cada grupo atravessa {leitura_governanca.ESTABELECIMENTOS_MINIMOS} ou mais
+  estabelecimentos e reúne ao menos {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas, o mesmo
+  piso de anonimato de qualquer setor. Grupos pequenos só publicam com alta participação; a
+  simulação com o cadastro, antes de abrir a campanha, mostra quantas respostas cada um precisa. A
+  cobrança do adicional só começa depois dessa confirmação.</li>
   <li>O anonimato não muda: cada pessoa responde em um único grupo, e os mínimos da seção 7
   continuam valendo.</li>
   <li>O resultado de cada função descreve condições de trabalho e não pode ser usado como
   avaliação de desempenho ou de conduta de quem a ocupa (cláusula 2.3 do Contrato).</li>
-  <li>Para contratar, a planilha da seção 4 ganha uma aba “Funções”: função, estabelecimento e
-  número de pessoas.</li>
+  <li>Para contratar, a planilha da seção 4 ganha uma aba “Grupos por função”: grupo,
+  estabelecimento e número de pessoas.</li>
 </ul>
-<table>
-<tr><th>Adicional</th><th class="n">Cálculo</th><th class="n">Valor mensal</th></tr>
-<tr><td>{e(leitura_governanca.NOME)}</td><td class="n">{e(adicional['percentual'])}% sobre {e(r['mensal'])}</td><td class="n">{e(adicional['mensal'])}</td></tr>
-<tr class="total"><td>Total mensal com o adicional</td><td class="n"></td><td class="n">{e(adicional['total_com_adicional'])}</td></tr>
-</table>
+{_tabela_do_adicional(adicional, r['mensal'], e)}
 <p class="mini">Não é necessário para cumprir a NR-1: o escopo desta proposta atende à norma
 sozinho. O adicional não está incluído no total da tabela anterior e só é cobrado por quem o
 contratar, a partir da confirmação da condição acima.</p>

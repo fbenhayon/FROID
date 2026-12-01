@@ -14292,14 +14292,23 @@ def _nr1_leitura_governanca_resumo(
         )
     adicional = None
     if disponivel and elegiveis and calculo:
-        centavos = pricing_nr1.adicional_leitura_governanca(calculo["monthlyTotalCents"])
+        # O percentual sobe com o número de grupos (pricing_nr1, escalonamento
+        # de 01/12/2026); a implantação é cobrada na entrega do 1º relatório.
+        grupos_lidos = len(elegiveis)
+        centavos = pricing_nr1.adicional_leitura_governanca(
+            calculo["monthlyTotalCents"], grupos_lidos
+        )
         total = calculo["monthlyTotalCents"] + centavos
+        implantacao = pricing_nr1.implantacao_leitura_governanca(total)
         adicional = {
-            "percentual": pricing_nr1.ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL,
+            "percentual": pricing_nr1.percentual_leitura_governanca(grupos_lidos),
+            "grupos": grupos_lidos,
             "monthlyAddonCents": centavos,
             "monthlyAddonLabel": pricing_nr1.formatar_brl(centavos),
             "monthlyTotalWithAddonCents": total,
             "monthlyTotalWithAddonLabel": pricing_nr1.formatar_brl(total),
+            "setupCents": implantacao,
+            "setupLabel": pricing_nr1.formatar_brl(implantacao),
             "functions": [f["unit_id"] for f in elegiveis],
         }
     return {

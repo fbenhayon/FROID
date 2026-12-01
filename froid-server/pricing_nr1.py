@@ -241,17 +241,58 @@ def formatar_brl(centavos: int, casas: int = 2) -> str:
 # digital de toda proposta já emitida sob ela. A proposta que oferece o
 # adicional grava o percentual no próprio retrato, então continua dizendo o
 # que foi proposto mesmo que este número mude.
-ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL = 30
+#
+# Revisão aprovada pelo dono em 01/12/2026 ("estou achando muito barato… vamos
+# trabalhar muito e ganhar pouco"): o percentual sobe com o número de grupos
+# lidos por função, porque cada grupo a mais é mais uma AEP, mais linhas no
+# inventário de cada endereço e mais um plano. E a empresa que contrata paga uma
+# implantação (mapeamento da estrutura, dos grupos e dos prestadores) igual a
+# uma mensalidade com o adicional, cobrada NA ENTREGA do primeiro relatório: a
+# promessa pública "sem custo até a entrega do primeiro relatório" continua de pé.
+#
+# (a partir de quantos grupos, percentual) — em ordem crescente.
+ESCALONAMENTO_LEITURA_GOVERNANCA: tuple[tuple[int, int], ...] = ((1, 30), (4, 40), (7, 50))
+IMPLANTACAO_LEITURA_GOVERNANCA_MENSALIDADES = 1
 
 
-def adicional_leitura_governanca(mensal_centavos: int) -> int:
+def percentual_leitura_governanca(grupos: int) -> int:
+    """O percentual do adicional para `grupos` lidos por função (1 ou mais)."""
+    grupos = int(grupos)
+    if grupos < 1:
+        raise ValueError("o adicional existe a partir de um grupo lido por função")
+    percentual = ESCALONAMENTO_LEITURA_GOVERNANCA[0][1]
+    for a_partir_de, faixa in ESCALONAMENTO_LEITURA_GOVERNANCA:
+        if grupos >= a_partir_de:
+            percentual = faixa
+    return percentual
+
+
+def faixas_leitura_governanca() -> list[dict[str, Any]]:
+    """As faixas do escalonamento, com o limite superior de cada uma (None = sem teto)."""
+    faixas = []
+    for i, (a_partir_de, percentual) in enumerate(ESCALONAMENTO_LEITURA_GOVERNANCA):
+        proxima = ESCALONAMENTO_LEITURA_GOVERNANCA[i + 1][0] if i + 1 < len(ESCALONAMENTO_LEITURA_GOVERNANCA) else None
+        faixas.append({
+            "de": a_partir_de,
+            "ate": proxima - 1 if proxima else None,
+            "percentual": percentual,
+        })
+    return faixas
+
+
+def adicional_leitura_governanca(mensal_centavos: int, grupos: int = 1) -> int:
     """O adicional mensal em centavos, arredondado metade para cima.
 
     Aritmética inteira, pelo mesmo motivo de `perWorkerMonthCents`: `round()`
     do Python arredonda empate para o par, e a fatura não pode depender disso.
     """
-    base = int(mensal_centavos) * ADICIONAL_LEITURA_GOVERNANCA_PERCENTUAL
+    base = int(mensal_centavos) * percentual_leitura_governanca(grupos)
     return (2 * base + 100) // 200
+
+
+def implantacao_leitura_governanca(mensal_com_adicional_centavos: int) -> int:
+    """A implantação: mensalidades inteiras do total com o adicional."""
+    return int(mensal_com_adicional_centavos) * IMPLANTACAO_LEITURA_GOVERNANCA_MENSALIDADES
 
 
 def simular(

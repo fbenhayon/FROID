@@ -240,22 +240,35 @@ A razão é técnica, e não comercial. Quem conhece a atividade, a organizaçã
 
 ### 6.3 Adicional opcional — Leitura de Governança
 
-> **Só para redes.** Incluir esta seção apenas quando o cliente tiver 20 ou mais
-> estabelecimentos; nos demais casos, apagá-la antes de enviar.
+> **Para empresas com mais de um endereço.** Incluir esta seção quando o cliente
+> tiver 2 ou mais estabelecimentos; nos demais casos, apagá-la antes de enviar.
 
-A liderança — gerentes, subgerentes, supervisores — lida por **função**, como um
+A liderança (gerentes, subgerentes, supervisores) ou uma atividade de linha de
+frente (atendimento, vendas, consultoria, operação) lida por **função**, como um
 grupo que atravessa os estabelecimentos, com o resultado lançado no inventário de
-cada estabelecimento onde a função existe. Mostra se o risco nasce na política da
-empresa, na camada de liderança ou no local.
+cada estabelecimento onde o grupo existe. Mostra se o risco nasce na política da
+empresa, numa camada da organização ou no local.
 
-| | |
-|---|---:|
-| Adicional sobre a mensalidade | **30%** |
-| Mensal de tabela com o adicional | R$ `[_____]` |
+| Grupos lidos por função | Adicional sobre a mensalidade | Mensal com o adicional |
+|---|---:|---:|
+| 1 a 3 grupos | **30%** | R$ `[_____]` |
+| 4 a 6 grupos | **40%** | R$ `[_____]` |
+| 7 grupos ou mais | **50%** | R$ `[_____]` |
 
-- **Condição:** a partir de 20 estabelecimentos e com ao menos 40 pessoas numa
-  mesma função de liderança, confirmada com o cadastro antes de abrir a campanha.
-  A cobrança do adicional só começa depois dessa confirmação.
+**Implantação:** uma mensalidade com o adicional (mapeamento da estrutura, dos
+grupos e dos prestadores), cobrada uma única vez, **na entrega do primeiro
+relatório**. Valor: R$ `[_____]`. A faixa é a do número de grupos confirmado na
+simulação com o cadastro.
+
+- **Condição:** cada grupo atravessa 2 ou mais estabelecimentos e reúne ao menos
+  10 pessoas, o mesmo piso de anonimato de qualquer setor. Grupos pequenos só
+  publicam com alta participação; o cadastro mostra quantas respostas cada um
+  precisa antes de abrir a campanha. A cobrança do adicional só começa depois
+  dessa confirmação.
+- **Prestadores e comissionados:** entram como qualquer participante quando atuam
+  nas dependências da empresa ou em local definido no contrato (NR-1 1.5.8.1 e
+  1.5.8.1.2), no grupo da sua atividade; no convite, o código do contrato
+  substitui a matrícula.
 - **Anonimato:** cada pessoa responde em um único grupo, e os mínimos de anonimato
   continuam valendo.
 - **Uso do resultado:** o resultado de uma função descreve condições de trabalho e

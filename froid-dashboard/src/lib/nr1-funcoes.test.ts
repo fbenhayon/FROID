@@ -62,6 +62,32 @@ describe("efeito da liderança sobre a equipe de cada loja", () => {
   });
 });
 
+describe("a tela de campanha não fabrica ausência", () => {
+  // 01/12/2026, teste do dono na empresa de teste: uma recusa de permissão
+  // derrubava as três leituras, e a tela dizia "Nenhum estabelecimento
+  // cadastrado" e "Nenhum publicado" a quem tinha 40 lojas.
+  const campanha = readFileSync(join(__dirname, "..", "pages", "Nr1Campaign.tsx"), "utf-8");
+
+  it("as leituras são independentes", () => {
+    expect(campanha).toContain("await Promise.allSettled([");
+  });
+
+  it("quem sai da campanha para a estrutura tem o caminho de volta", () => {
+    const cadastro = readFileSync(join(__dirname, "..", "pages", "Nr1CompanyOnboarding.tsx"), "utf-8");
+    expect(campanha).not.toMatch(/to="\/access\/empresa"/);
+    expect(campanha).toContain('to="/access/empresa?voltar=campanha"');
+    expect(cadastro).toContain('parametrosDaUrl.get("voltar") === "campanha"');
+    expect(cadastro).toContain("← Voltar à campanha");
+  });
+
+  it("vazio só é afirmado quando a lista foi lida", () => {
+    expect(campanha).toContain("{unidadesLidas && !estabelecimentos.length && (");
+    expect(campanha).toContain(
+      'instrumentosLidos ? "Nenhum publicado" : "Não foi possível ler os instrumentos"',
+    );
+  });
+});
+
 describe("a etapa no cadastro e no valor", () => {
   const cadastro = readFileSync(join(__dirname, "..", "pages", "Nr1CompanyOnboarding.tsx"), "utf-8");
   const componente = readFileSync(
@@ -70,7 +96,7 @@ describe("a etapa no cadastro e no valor", () => {
   );
 
   it("a etapa existe entre Setores e Valor", () => {
-    expect(cadastro).toContain('"Setores", "Funções de liderança", "Valor", "Conferência"');
+    expect(cadastro).toContain('"Setores", "Grupos por função", "Valor", "Conferência"');
     expect(cadastro).toContain("<FuncoesLideranca");
   });
 
@@ -79,6 +105,14 @@ describe("a etapa no cadastro e no valor", () => {
       /const \[contratarGovernanca, setContratarGovernanca\] = useState\(false\)/,
     );
     expect(cadastro).toContain("leitura_governanca: Boolean(contratarGovernanca && governanca?.adicional)");
+  });
+
+  it("a implantação aparece com o adicional, vinda do servidor", () => {
+    // Escalonamento de 01/12/2026: percentual por número de grupos e
+    // implantação cobrada na entrega do primeiro relatório (pricing_nr1).
+    expect(cadastro).toContain("governanca.adicional.setupLabel");
+    expect(cadastro).toContain("na entrega do primeiro relatório");
+    expect(cadastro).not.toMatch(/\b(30|40|50)\s?%/);
   });
 
   it("nenhum limite escrito na tela", () => {

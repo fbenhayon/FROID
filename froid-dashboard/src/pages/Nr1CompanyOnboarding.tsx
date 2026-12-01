@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import type { FroidUser } from "../App";
 import { apiUrl } from "../lib/api";
@@ -58,11 +58,12 @@ function avisoDeRecorte(efetivo: number): string | null {
 
 const CONTATO = "froid@froid.com.br";
 
-// "Funções de liderança" (Leitura de Governança) entrou em 30/11/2026 entre
+// "Grupos por função" (Leitura de Governança; "Funções de liderança" até
+// 01/12/2026, quando passou a valer também para a linha de frente) entrou em 30/11/2026 entre
 // Setores e Valor: depende dos estabelecimentos e alimenta o valor. Valor e
 // Conferência passaram de 4 e 5 para 5 e 6.
 const ETAPAS = [
-  "A empresa", "Estabelecimentos", "Setores", "Funções de liderança", "Valor", "Conferência",
+  "A empresa", "Estabelecimentos", "Setores", "Grupos por função", "Valor", "Conferência",
 ];
 
 // Um so formato para os tres botoes do cabecalho.
@@ -230,6 +231,11 @@ const Campo: React.FC<{
 );
 
 export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLogout }) => {
+  // Quem chega pela tela de campanha ("Estrutura da empresa") precisa de um
+  // caminho de volta. Sem ele, em 01/12/2026, o dono voltou pelo painel,
+  // recomeçou a campanha do zero e ficou com dois rascunhos.
+  const [parametrosDaUrl] = useSearchParams();
+  const voltarParaCampanha = parametrosDaUrl.get("voltar") === "campanha";
   const [passo, setPasso] = useState(1);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -760,6 +766,15 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
             </svg>
             <span className="text-amber-400">FROID NR-1</span>
           </Link>
+          {voltarParaCampanha && (
+            <Link
+              to="/nr1/campanha"
+              title="Voltar à tela de campanha e convites, sem perder a campanha que você estava preparando."
+              className="flex min-h-[44px] items-center justify-center rounded-lg bg-amber-500 px-4 py-2 text-xs font-black text-amber-950 hover:bg-amber-400"
+            >
+              ← Voltar à campanha
+            </Link>
+          )}
           {/* Estrutura da empresa e onde nasce a duvida sobre setor pequeno
               demais para publicar recorte proprio. O verbete responde antes
               de a pessoa cadastrar errado e descobrir no fim do ciclo. */}
@@ -1327,7 +1342,7 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
 
         {passo === 4 && (
           <section className="mt-6 space-y-4">
-            <h1 className="text-2xl font-black">Funções de liderança</h1>
+            <h1 className="text-2xl font-black">Grupos por função</h1>
             <p className="text-xs font-black uppercase tracking-wide text-slate-400">
               Etapa opcional
             </p>
@@ -1485,16 +1500,24 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
                       />
                       <span>
                         Quero contratar a <strong>{governanca.nome}</strong>: a
-                        liderança lida por função, atravessando os
-                        estabelecimentos. Adicional de{" "}
+                        avaliação por grupos de função, atravessando os
+                        estabelecimentos. Para{" "}
+                        {governanca.adicional.grupos === 1
+                          ? "1 grupo lido por função"
+                          : `${governanca.adicional.grupos} grupos lidos por função`}
+                        , adicional de{" "}
                         <strong>{governanca.adicional.monthlyAddonLabel}</strong> por
                         mês; total com o adicional:{" "}
                         <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>.
+                        Implantação de{" "}
+                        <strong>{governanca.adicional.setupLabel}</strong>, cobrada uma
+                        única vez, na entrega do primeiro relatório.
                       </span>
                     </label>
                     <p className="mt-2 text-xs leading-5 text-slate-400">
                       Opcional. Não é necessário para cumprir a NR-1: a avaliação
-                      por estabelecimento e setor atende à norma sozinha.
+                      por estabelecimento e setor atende à norma sozinha. O valor
+                      sobe com o número de grupos lidos por função.
                     </p>
                   </div>
                 )}
@@ -1526,7 +1549,10 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
                           , acrescido de{" "}
                           <strong>{governanca.adicional.monthlyAddonLabel}</strong> da{" "}
                           {governanca.nome} (total de{" "}
-                          <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>)
+                          <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>),
+                          com implantação de{" "}
+                          <strong>{governanca.adicional.setupLabel}</strong> na entrega do
+                          primeiro relatório
                         </>
                       ) : null}
                       .
