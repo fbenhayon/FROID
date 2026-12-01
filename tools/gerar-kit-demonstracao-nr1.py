@@ -655,7 +655,7 @@ def documento_governanca(p: dict) -> str:
     return f"""
 <section class="pagina">
   <p class="doc-num">Adicional</p>
-  <h2 class="sec">{e(leitura_governanca.NOME)} — a liderança lida por função</h2>
+  <h2 class="sec">{e(leitura_governanca.NOME)} — grupos lidos por função</h2>
   <p class="base">NR-1 1.5.3.1.1.1: o PGR é por estabelecimento, podendo ser organizado por
   atividade. O MTE cita como unidades de avaliação “a função” e “o grupo de exposição similar”.
   O resultado de cada função é lançado no inventário de cada estabelecimento onde ela existe.</p>
@@ -667,7 +667,7 @@ def documento_governanca(p: dict) -> str:
   <table class="t"><thead><tr><th>Grupo</th><th>Estabelecimentos</th><th>Pessoas</th></tr></thead>
   <tbody>{tabela_cobertura}</tbody></table>
   <h3>Riscos altos e críticos de cada grupo, ao lado dos outros grupos dos mesmos estabelecimentos</h3>
-  <table class="t"><thead><tr><th>Função</th><th>Dimensão</th><th>Linha de base</th>
+  <table class="t"><thead><tr><th>Grupo</th><th>Dimensão</th><th>Linha de base</th>
   <th>Reavaliação</th><th>Outros grupos nos mesmos estabelecimentos (base → reavaliação)</th></tr></thead>
   <tbody>{''.join(comparacoes)}</tbody></table>
   <p class="mini">Quando a equipe melhora e a liderança das mesmas lojas não, a pressão não sumiu:
@@ -675,9 +675,10 @@ def documento_governanca(p: dict) -> str:
   {exemplo}
   <h3>Quem pode contratar</h3>
   <ul>
-    <li>Empresas a partir de {leitura_governanca.ESTABELECIMENTOS_MINIMOS} estabelecimentos e com
-    ao menos {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas numa mesma função de liderança,
-    condição confirmada com o cadastro antes de abrir a campanha.</li>
+    <li>Empresas com {leitura_governanca.ESTABELECIMENTOS_MINIMOS} ou mais estabelecimentos, para
+    grupos — de liderança ou de linha de frente, como atendimento e vendas — com ao menos
+    {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas, o mesmo piso de anonimato de qualquer
+    setor. A condição é confirmada com o cadastro antes de abrir a campanha.</li>
     <li>Há um valor adicional para as empresas que optarem pela avaliação horizontal, cobrado a
     partir dessa confirmação. O valor para a sua empresa vem na proposta.</li>
     <li>Não é necessário para cumprir a NR-1: a avaliação por estabelecimento e setor atende à

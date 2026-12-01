@@ -167,7 +167,7 @@ const EFFICACY_LABEL: Record<string, string> = {
 };
 
 const ROADMAP_NR1 = [
-  { numero: "01", titulo: "Estruturar", detalhe: "estabelecimentos, setores, funções de liderança e efetivos", entrega: "Delimita unidades, atividades, grupos e população exposta. Conclui quando todo trabalhador do escopo está associado ao recorte correto.", rota: "/access/empresa" },
+  { numero: "01", titulo: "Estruturar", detalhe: "estabelecimentos, setores, grupos por função e efetivos", entrega: "Delimita unidades, atividades, grupos e população exposta. Conclui quando todo trabalhador do escopo está associado ao recorte correto.", rota: "/access/empresa" },
   { numero: "02", titulo: "Preparar a AEP", detalhe: "trabalho real, método, consulta e evidências", entrega: "Registra a organização do trabalho, métodos utilizados, participação dos trabalhadores e fontes que sustentam a identificação preliminar dos perigos.", rota: "/nr1/aep" },
   { numero: "03", titulo: "Coletar", detalhe: "campanha, convites e representatividade", entrega: "Define público, período e canais; acompanha adesão e os portões mínimos de anonimato, censo e representatividade sem expor respostas individuais.", rota: "/nr1/campanha" },
   { numero: "04", titulo: "Apurar", detalhe: "fechar a coleta e classificar riscos", entrega: "Congela a coorte elegível, calcula somente resultados agregados aprovados e aplica os critérios publicados de severidade e probabilidade.", rota: "#apuracao" },

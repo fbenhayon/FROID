@@ -293,6 +293,13 @@ export const Nr1Campaign: React.FC<Props> = ({ user }) => {
 
   const [unidades, setUnidades] = useState<Unidade[]>([]);
   const [instrumentos, setInstrumentos] = useState<Instrumento[]>([]);
+  // Se cada lista foi LIDA. Lista vazia porque a leitura falhou não é lista
+  // vazia: até 01/12/2026 uma recusa de permissão na leitura das campanhas
+  // derrubava as três leituras juntas, e a tela afirmava "Nenhum
+  // estabelecimento cadastrado" e "Nenhum publicado" a uma empresa com 40
+  // estabelecimentos e o instrumento publicado.
+  const [unidadesLidas, setUnidadesLidas] = useState(false);
+  const [instrumentosLidos, setInstrumentosLidos] = useState(false);
   const [campanhas, setCampanhas] = useState<Campanha[]>([]);
   const [selecionada, setSelecionada] = useState<Campanha | null>(null);
   // A ultima campanha criada nesta visita. Existe para que a confirmacao
@@ -332,20 +339,36 @@ export const Nr1Campaign: React.FC<Props> = ({ user }) => {
   const carregar = useCallback(async () => {
     if (!organizationId) return;
     setErro("");
-    try {
-      const [u, i, c] = await Promise.all([
-        chamar(`/api/organizations/${organizationId}/nr1/units`, organizationId),
-        chamar(`/api/organizations/${organizationId}/nr1/instruments`, organizationId),
-        chamar(`/api/organizations/${organizationId}/nr1/campaigns`, organizationId),
-      ]);
-      setUnidades(u.units || []);
-      setInstrumentos(i.instruments || []);
-      setCampanhas(c.campaigns || []);
-      const publicados: Instrumento[] = i.instruments || [];
-      setInstrumentoId((atual) => atual || publicados[0]?.instrument_id || "");
-    } catch (e) {
-      setErro(String((e as Error).message));
+    // Cada leitura por si: a falha de uma não apaga as outras, e a mensagem
+    // que aparece é a da recusa — não a ausência que ela fabricaria.
+    const [u, i, c] = await Promise.allSettled([
+      chamar(`/api/organizations/${organizationId}/nr1/units`, organizationId),
+      chamar(`/api/organizations/${organizationId}/nr1/instruments`, organizationId),
+      chamar(`/api/organizations/${organizationId}/nr1/campaigns`, organizationId),
+    ]);
+    const falhas: string[] = [];
+    if (u.status === "fulfilled") {
+      setUnidades(u.value.units || []);
+      setUnidadesLidas(true);
+    } else {
+      setUnidadesLidas(false);
+      falhas.push(String((u.reason as Error).message));
     }
+    if (i.status === "fulfilled") {
+      const publicados: Instrumento[] = i.value.instruments || [];
+      setInstrumentos(publicados);
+      setInstrumentosLidos(true);
+      setInstrumentoId((atual) => atual || publicados[0]?.instrument_id || "");
+    } else {
+      setInstrumentosLidos(false);
+      falhas.push(String((i.reason as Error).message));
+    }
+    if (c.status === "fulfilled") {
+      setCampanhas(c.value.campaigns || []);
+    } else {
+      falhas.push(String((c.reason as Error).message));
+    }
+    if (falhas.length) setErro(Array.from(new Set(falhas)).join(" · "));
   }, [organizationId]);
 
   useEffect(() => {
@@ -912,7 +935,7 @@ export const Nr1Campaign: React.FC<Props> = ({ user }) => {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              to="/access/empresa"
+              to="/access/empresa?voltar=campanha"
               className="rounded border border-slate-700 px-4 py-2 text-xs font-black text-slate-200 hover:bg-slate-900"
             >
               Estrutura da empresa
@@ -947,12 +970,12 @@ export const Nr1Campaign: React.FC<Props> = ({ user }) => {
           </p>
         )}
 
-        {!estabelecimentos.length && (
+        {unidadesLidas && !estabelecimentos.length && (
           <p className="mt-4 rounded border border-amber-800 bg-amber-950/60 p-3 text-xs leading-5 text-amber-100">
             Nenhum estabelecimento cadastrado. A campanha pode ser criada assim
             mesmo, mas sem unidades os convites não têm setor e nenhum recorte
             existe para publicar.{" "}
-            <Link className="font-black underline" to="/access/empresa">
+            <Link className="font-black underline" to="/access/empresa?voltar=campanha">
               Cadastrar a estrutura primeiro
             </Link>
             .
@@ -972,7 +995,11 @@ export const Nr1Campaign: React.FC<Props> = ({ user }) => {
                 onChange={(e) => setInstrumentoId(e.target.value)}
                 className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
               >
-                {!instrumentos.length && <option value="">Nenhum publicado</option>}
+                {!instrumentos.length && (
+                  <option value="">
+                    {instrumentosLidos ? "Nenhum publicado" : "Não foi possível ler os instrumentos"}
+                  </option>
+                )}
                 {instrumentos.map((item) => (
                   <option key={item.instrument_id} value={item.instrument_id}>
                     {item.title} — v{item.version}
@@ -1482,7 +1509,7 @@ export const Nr1Campaign: React.FC<Props> = ({ user }) => {
                   Para atribuir o setor, escreva{" "}
                   <code className="text-cyan-300">matrícula;setor</code>. O setor é
                   casado pelo nome ou pelo código interno cadastrado em{" "}
-                  <Link className="text-cyan-300 underline" to="/access/empresa">
+                  <Link className="text-cyan-300 underline" to="/access/empresa?voltar=campanha">
                     Estrutura da empresa
                   </Link>
                   . Sem setor, a pessoa responde e conta para a campanha.

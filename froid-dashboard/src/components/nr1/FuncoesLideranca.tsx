@@ -8,7 +8,7 @@ import {
   type EnderecoDaFuncao,
   type MatrizDeFuncoes,
 } from "../../lib/nr1-funcoes";
-import { PISO_RECORTE } from "../../lib/nr1-representatividade";
+import { exigeCenso, exigidoNoRecorte, PISO_RECORTE } from "../../lib/nr1-representatividade";
 
 /**
  * Funções de liderança — Leitura de Governança.
@@ -48,6 +48,9 @@ export type ResumoDaGovernanca = {
   disponivel: boolean;
   funcoes: FuncaoDoServidor[];
   adicional: null | {
+    grupos: number;
+    setupCents: number;
+    setupLabel: string;
     monthlyAddonCents: number;
     monthlyAddonLabel: string;
     monthlyTotalWithAddonCents: number;
@@ -233,17 +236,21 @@ export const FuncoesLideranca: React.FC<Props> = ({
     <div className="space-y-5">
       <div className="max-w-3xl space-y-2 text-sm leading-6 text-slate-300">
         <p>
-          A liderança — gerentes, subgerentes, supervisores — pode ser lida por{" "}
-          <strong>função</strong>, como um grupo que atravessa os
-          estabelecimentos. O resultado de cada função entra no inventário de
-          cada estabelecimento onde ela existe. É a {resumo.nome}, um serviço
-          adicional e opcional: a avaliação por estabelecimento e setor atende à
-          NR-1 sozinha.
+          Um grupo por <strong>função</strong> atravessa os estabelecimentos: a
+          liderança (gerentes, subgerentes, supervisores) ou uma atividade de
+          linha de frente (atendimento, vendas, consultoria, operação). O
+          resultado de cada grupo entra no inventário de cada estabelecimento
+          onde ele existe. É a {resumo.nome}, um serviço adicional e opcional: a
+          avaliação por estabelecimento e setor atende à NR-1 sozinha.
         </p>
         <p className="text-xs text-slate-400">
-          Cada pessoa responde em um único grupo: a sua função de liderança ou o
-          setor da sua equipe. Uma função que atravessa estabelecimentos só é
-          lida separadamente com ao menos <strong>{minimo} pessoas</strong>.
+          Cada pessoa responde em um único grupo: o seu grupo por função ou o
+          setor da sua equipe. Um grupo que atravessa estabelecimentos precisa
+          de ao menos <strong>{minimo} pessoas</strong>, o mesmo piso de
+          anonimato de qualquer setor. Grupos pequenos só publicam com alta
+          participação; o bloco 3 mostra quantas respostas cada um precisa.
+          Prestadores e comissionados que atuam nas dependências da empresa
+          entram no grupo da sua atividade (NR-1 1.5.8.1 e 1.5.8.1.2).
         </p>
       </div>
 
@@ -253,9 +260,9 @@ export const FuncoesLideranca: React.FC<Props> = ({
             Disponível a partir de {resumo.estabelecimentos_minimos} estabelecimentos.
           </p>
           <p className="mt-1">
-            A empresa tem {resumo.estabelecimentos} estabelecimento(s). Com menos
-            que isso, nenhuma função de liderança reúne pessoas suficientes para
-            ser lida sem expor ninguém. Siga para a próxima etapa.
+            A empresa tem {resumo.estabelecimentos} estabelecimento(s). Um grupo
+            por função só existe quando atravessa endereços; num endereço só, o
+            setor já faz esse papel. Siga para a próxima etapa.
           </p>
         </div>
       )}
@@ -263,14 +270,14 @@ export const FuncoesLideranca: React.FC<Props> = ({
       {resumo.disponivel && (
         <>
           <div className="rounded-lg border border-slate-700 bg-slate-950 p-4">
-            <p className="text-sm font-black text-slate-200">1. Crie as funções</p>
+            <p className="text-sm font-black text-slate-200">1. Crie os grupos por função</p>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <label className="block min-w-[16rem] flex-1">
-                <span className="text-xs font-black text-slate-300">Nome da função</span>
+                <span className="text-xs font-black text-slate-300">Nome do grupo</span>
                 <input
                   value={novaFuncao}
                   onChange={(e) => setNovaFuncao(e.target.value)}
-                  placeholder="Gerente de loja, Subgerente, Supervisor..."
+                  placeholder="Gerente de loja, Venda de serviços, Atendimento..."
                   className="mt-1 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
                 />
               </label>
@@ -292,7 +299,7 @@ export const FuncoesLideranca: React.FC<Props> = ({
           {funcoes.length > 0 && (
             <div className="rounded-lg border border-slate-700 bg-slate-950 p-4">
               <p className="text-sm font-black text-slate-200">
-                2. Informe onde cada função existe e quantas pessoas a ocupam
+                2. Informe onde cada grupo existe e quantas pessoas ele tem em cada endereço
               </p>
 
               <div className="mt-3 flex flex-wrap items-end gap-3 text-xs">
@@ -434,17 +441,26 @@ export const FuncoesLideranca: React.FC<Props> = ({
                   const t = totaisDaFuncao(matriz, f.unit_id);
                   const atravessa = t.estabelecimentos > 1;
                   const lida = t.estabelecimentos === 1 || (atravessa && t.pessoas >= minimo);
+                  // Quantas respostas o grupo precisa para publicar: a mesma
+                  // regra de representatividade do banco (nr1-representatividade).
+                  const exigidas = t.pessoas > 0 ? exigidoNoRecorte(t.pessoas) : null;
+                  const respostas =
+                    exigidas === null
+                      ? ""
+                      : exigeCenso(t.pessoas)
+                        ? ` Para publicar, todas as ${t.pessoas} precisam responder.`
+                        : ` Para publicar, precisa de ${exigidas} respostas.`;
                   return (
                     <li key={f.unit_id} className={lida ? "text-emerald-200" : "text-amber-200"}>
                       {lida ? "✓" : "✗"} <strong>{f.name}</strong> — {t.pessoas} pessoa(s) em{" "}
                       {t.estabelecimentos} estabelecimento(s):{" "}
                       {t.estabelecimentos === 0
-                        ? "informe onde a função existe; sem isso ela não recebe convite."
+                        ? "informe onde o grupo existe; sem isso ele não recebe convite."
                         : !atravessa
-                          ? "grupo de um estabelecimento só, lido como um setor."
+                          ? `grupo de um estabelecimento só, lido como um setor.${respostas}`
                           : lida
-                            ? "será lida separadamente."
-                            : `abaixo de ${minimo} pessoas, não será lida separadamente. Una-a a outra função de liderança.`}
+                            ? `será lido separadamente.${respostas}`
+                            : `abaixo de ${minimo} pessoas, o piso de anonimato, não será lido separadamente. Una-o a outro grupo.`}
                     </li>
                   );
                 })}
