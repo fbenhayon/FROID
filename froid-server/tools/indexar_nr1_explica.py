@@ -168,6 +168,35 @@ def trechos_contratuais() -> list[dict]:
     return encontrados
 
 
+def podar_orfaos(colecao, ids_atuais: list[str], lote: int = 500) -> int:
+    """Apaga da collection os trechos que nenhuma fonte desta rodada produziu.
+
+    O id de cada trecho deriva do conteudo: da digital do documento, no caso
+    do contrato, e do texto do trecho, no caso das notas e normas. Quando a
+    fonte muda, o trecho novo entra com id novo e o upsert NAO apaga o antigo.
+    Sem esta poda, toda reindexacao sem --reset somava a versao nova a velha.
+
+    O caso, 01/12/2026: um --reset em producao derrubou o acervo de 661 para
+    600 trechos. Os 33 trechos de contrato que ficaram batiam exatamente com as
+    secoes vigentes (v14). Os 62 que sairam nao vinham de nenhum documento
+    vigente, e o mais provavel e que fossem versoes superadas dos contratos.
+    Nesse caso, o Explica podia citar entre aspas clausula que ja nao valia.
+
+    Roda DEPOIS do upsert, nunca antes: se a gravacao falhar no meio, o acervo
+    antigo continua inteiro, em vez de ficar sem nada. Devolve quantos apagou,
+    para o numero aparecer no log, porque limpeza silenciosa e indistinguivel
+    de perda.
+    """
+    atuais = set(ids_atuais)
+    # include=["metadatas"], e nao [], porque e a forma que --conferir ja usa
+    # em producao (chromadb 1.5.9). O custo e irrelevante: centenas de trechos.
+    existentes = (colecao.get(include=["metadatas"]) or {}).get("ids") or []
+    orfaos = sorted(i for i in existentes if i not in atuais)
+    for inicio in range(0, len(orfaos), lote):
+        colecao.delete(ids=orfaos[inicio : inicio + lote])
+    return len(orfaos)
+
+
 def recusar_o_que_nao_pode_entrar(arquivos: list[tuple[Path, str]]) -> None:
     """Trava explicita, e nao confianca no glob acima.
 
@@ -363,9 +392,10 @@ def main() -> int:
         contratuais = trechos_contratuais()
         print(f"  [contrato      ] {len(contratuais)} secoes dos documentos vigentes")
         for indice, secao in enumerate(contratuais):
-            # O id deriva do titulo da secao e da digital do documento: quando o
-            # documento muda de versao, o id muda e o trecho antigo nao fica
-            # convivendo com o novo dentro do indice.
+            # O id deriva da digital do documento: quando o documento muda de
+            # versao, o id muda. Isso sozinho NAO tira o trecho antigo do
+            # indice, porque o upsert so acrescenta. Quem tira e podar_orfaos,
+            # no fim desta funcao.
             bruto = f"contrato:{secao['fonte']}:{secao['sha256']}:{indice}"
             ids.append(hashlib.sha256(bruto.encode("utf-8")).hexdigest())
             documentos.append(secao["texto"])
@@ -394,6 +424,16 @@ def main() -> int:
             metadatas=metadados[inicio : inicio + LOTE],
         )
         print(f"  indexados {min(inicio + LOTE, len(documentos))}/{len(documentos)}")
+
+    # O indice passa a refletir exatamente as fontes desta rodada. Isso inclui
+    # o que foi deixado de fora de proposito (--sem-secundarias,
+    # --sem-contratos) e documento ausente do catalogo, que ja foi avisado
+    # acima.
+    removidos = podar_orfaos(colecao, ids)
+    print(
+        f"  removidos {removidos} trechos que nenhuma fonte atual produz "
+        "(versao antiga de contrato, nota editada ou fonte retirada)"
+    )
 
     print(f"\nPronto: {colecao.count()} trechos em {args.collection}.")
     return 0
