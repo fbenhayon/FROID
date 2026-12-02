@@ -84,6 +84,7 @@ from legal_documents import (
     required_document_keys,
 )
 import leitura_governanca
+import email_dominio
 import pricing_nr1
 import proposta_nr1
 import httpx
@@ -12263,6 +12264,24 @@ async def register_nr1_lead(request: Request):
         # Sem persistência dual não há onde gravar. Devolver 200 fingindo que
         # gravou perderia o lead em silêncio, que é pior que a falha visível.
         raise HTTPException(status_code=503, detail="cadastro indisponível no momento")
+    # 02/12/2026: um pedido do kit chegou com ".com.be" no lugar de ".com.br"
+    # e ninguém soube. O domínio que não recebe e-mail é recusado AQUI, antes
+    # de gravar, com a correção provável (email_dominio.py). DNS fora do ar não
+    # recusa ninguém: só fica no log.
+    verificacao = await asyncio.to_thread(email_dominio.verificar, email)
+    if verificacao.recebe is False:
+        LOGGER.info(json.dumps({"event": "froid.lead_email_domain_refused",
+                                "com_sugestao": bool(verificacao.sugestao)}))
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": email_dominio.mensagem(verificacao),
+                "dominio": verificacao.dominio,
+                "sugestao": verificacao.sugestao,
+            },
+        )
+    if verificacao.recebe is None:
+        LOGGER.warning(json.dumps({"event": "froid.lead_email_domain_unverified"}))
     origem = _texto("origem", 60) or "diagnostico-nr1"
     lead = {
         "nome": nome, "email": email, "empresa": empresa,

@@ -10,3 +10,4 @@ duckdb==1.5.5
 chromadb==1.5.9
 psycopg[binary]==3.3.4
 cryptography==49.0.0
+dnspython==2.7.0

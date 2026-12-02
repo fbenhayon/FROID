@@ -57,9 +57,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (location.hash === '#pedir-kit' || location.hash === '#kit-demonstracao') abrir();
 
-  function textoDoErro(codigo, detalhe) {
+  function textoDoErro(codigo, detalhe, corpo) {
     if (codigo === 429) return d.msgMuitos;
     if (codigo === 400) return (usaMensagemDoServidor && detalhe) ? detalhe : d.msgCampos;
+    // 02/12/2026: domínio do e-mail que não recebe mensagens (email_dominio.py
+    // no servidor), com a correção provável quando houver.
+    if (codigo === 422) {
+      if (usaMensagemDoServidor && detalhe) return detalhe;
+      var texto = d.msgDominio.replace('{dominio}', (corpo && corpo.dominio) || '');
+      if (corpo && corpo.sugestao) texto += ' ' + d.msgSugestao.replace('{sugestao}', corpo.sugestao);
+      return texto;
+    }
     return d.msgFalha;
   }
 
@@ -89,11 +97,18 @@ document.addEventListener('DOMContentLoaded', function () {
     status.className = 'form-status';
     status.textContent = '';
 
-    function falhou(codigo, detalhe) {
+    function falhou(codigo, detalhe, corpo) {
       botao.disabled = false;
       botao.textContent = rotulo;
       status.className = 'form-status erro';
-      status.textContent = textoDoErro(codigo, detalhe) + ' ' + d.msgContato;
+      if (codigo === 422) {
+        // O visitante corrige o e-mail ali mesmo: sem "fale conosco".
+        status.textContent = textoDoErro(codigo, detalhe, corpo);
+        var campo = form.querySelector('[name="email"]');
+        if (campo) campo.focus();
+        return;
+      }
+      status.textContent = textoDoErro(codigo, detalhe, corpo) + ' ' + d.msgContato;
     }
 
     fetch(form.action, {
@@ -102,7 +117,7 @@ document.addEventListener('DOMContentLoaded', function () {
       body: JSON.stringify(dados)
     }).then(function (resposta) {
       if (!resposta.ok) {
-        return resposta.json().then(function (c) { falhou(resposta.status, c && c.detail); },
+        return resposta.json().then(function (c) { falhou(resposta.status, c && c.detail, c); },
                                     function () { falhou(resposta.status); }).then(function () { return null; });
       }
       return resposta.json();
