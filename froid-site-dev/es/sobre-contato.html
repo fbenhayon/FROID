@@ -338,6 +338,19 @@ function enviarContato(evento) {
     return 'No fue posible enviar ahora.';
   }
 
+  // 02/12/2026: o servidor recusa (422) o e-mail cujo domínio não recebe
+  // mensagens, com a correção provável quando houver (email_dominio.py).
+  function falhouDominio(corpo) {
+    botao.disabled = false;
+    botao.textContent = rotulo;
+    status.className = 'form-status erro';
+    var texto = 'El dominio “{dominio}” no recibe correos, y no podríamos responder. Revise la dirección.'.replace('{dominio}', (corpo && corpo.dominio) || '');
+    if (corpo && corpo.sugestao) texto += ' ' + '¿Quiso decir {sugestao}?'.replace('{sugestao}', corpo.sugestao);
+    status.textContent = texto;
+    var campo = form.querySelector('[name="email"]');
+    if (campo) campo.focus();
+  }
+
   function falhou(codigo) {
     botao.disabled = false;
     botao.textContent = rotulo;
@@ -353,6 +366,7 @@ function enviarContato(evento) {
     body: JSON.stringify(dados)
   })
     .then(function (resposta) {
+      if (resposta.status === 422) { return resposta.json().then(falhouDominio, function () { falhou(422); }); }
       if (!resposta.ok) { falhou(resposta.status); return; }
       form.reset();
       botao.disabled = false;

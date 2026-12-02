@@ -9293,6 +9293,12 @@ async def create_session_invite(request: Request):
         raise HTTPException(status_code=400, detail="Informe o número de sessões do pacote")
     if payment_mode == "single" and not pix_code:
         raise HTTPException(status_code=400, detail="Código PIX obrigatório para sessão avulsa")
+    if patient_email:
+        recusa = await _dominio_que_nao_recebe(
+            patient_email, "o paciente não receberia nada nesse endereço", "session-invites",
+        )
+        if recusa:
+            return recusa
 
     contact_key = _patient_contact_key(patient_email, patient_phone)
     known_patient_id = PATIENTS_BY_CONTACT.get(contact_key)
@@ -10235,6 +10241,12 @@ async def accept_session_invite(token: str, request: Request):
         # senha continua obrigatoria.
         if len(password) < 8:
             raise HTTPException(status_code=400, detail="Senha do paciente obrigatória com no minimo 8 caracteres")
+        recusa = await _dominio_que_nao_recebe(
+            patient_email, "não conseguiríamos falar com você nesse endereço",
+            "session-invites/accept",
+        )
+        if recusa:
+            return recusa
 
         contact_key = _patient_contact_key(patient_email, patient_phone)
         patient_id = (
@@ -11264,6 +11276,37 @@ def _valid_email_shape(email: str) -> bool:
     return " " not in valor and ".." not in valor
 
 
+async def _dominio_que_nao_recebe(
+    email: str, consequencia: str, rota: str,
+) -> Optional[JSONResponse]:
+    """A resposta 422, pronta, quando o domínio do e-mail não recebe mensagens.
+
+    Vale para todo formulário em que alguém digita um endereço NOVO para o qual
+    o FROID envia mensagem ou com o qual a pessoa vai entrar (origem: o pedido
+    do kit com ".com.be", 02/12/2026; email_dominio.py). `detail` é o texto
+    pronto, que o painel já mostra; `dominio` e `sugestao` servem às páginas
+    do site em outros idiomas. DNS fora do ar não recusa ninguém: fica no log.
+    """
+    if not email_dominio.checagem_ligada():
+        return None
+    verificacao = await asyncio.to_thread(email_dominio.verificar, email)
+    if verificacao.recebe is None:
+        LOGGER.warning(json.dumps({"event": "froid.email_domain_unverified", "rota": rota}))
+        return None
+    if verificacao.recebe:
+        return None
+    LOGGER.info(json.dumps({"event": "froid.email_domain_refused", "rota": rota,
+                            "com_sugestao": bool(verificacao.sugestao)}))
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": email_dominio.mensagem(verificacao, consequencia),
+            "dominio": verificacao.dominio,
+            "sugestao": verificacao.sugestao,
+        },
+    )
+
+
 async def _send_verification_email(credential: dict, continue_to: str = "") -> str:
     """Envia o convite de verificação. Devolve o link apenas no modo de
     desenvolvimento sem SMTP; em produção devolve string vazia.
@@ -11351,6 +11394,12 @@ async def auth_register(request: Request):
     queixa = _password_policy_error(password)
     if queixa:
         raise HTTPException(status_code=400, detail=queixa)
+    # Não revela se a conta existe: depende só do domínio digitado.
+    recusa = await _dominio_que_nao_recebe(
+        email, "a confirmação do cadastro não chegaria", "auth/register",
+    )
+    if recusa:
+        return recusa
     nome = str(body.get("name") or "").strip()[:300] or email.split("@", 1)[0]
     # Para onde levar depois de confirmar o e-mail (ex.: voltar ao aceite do
     # convite de clinica). Validado em _send_verification_email; so caminho
@@ -11696,6 +11745,12 @@ async def invite_organization_member(organization_id: str, request: Request):
     }
     if not invited_email:
         raise HTTPException(status_code=400, detail="email do profissional obrigatório")
+    recusa = await _dominio_que_nao_recebe(
+        invited_email, "a pessoa convidada não conseguiria entrar com esse endereço",
+        "members/invitations",
+    )
+    if recusa:
+        return recusa
     if not roles or roles - TENANT_ROLES:
         raise HTTPException(status_code=400, detail="papéis organizacionais inválidos")
     if "owner" in roles and "owner" not in context.roles:
@@ -12264,25 +12319,17 @@ async def register_nr1_lead(request: Request):
         # Sem persistência dual não há onde gravar. Devolver 200 fingindo que
         # gravou perderia o lead em silêncio, que é pior que a falha visível.
         raise HTTPException(status_code=503, detail="cadastro indisponível no momento")
+    origem = _texto("origem", 60) or "diagnostico-nr1"
     # 02/12/2026: um pedido do kit chegou com ".com.be" no lugar de ".com.br"
     # e ninguém soube. O domínio que não recebe e-mail é recusado AQUI, antes
-    # de gravar, com a correção provável (email_dominio.py). DNS fora do ar não
-    # recusa ninguém: só fica no log.
-    verificacao = await asyncio.to_thread(email_dominio.verificar, email)
-    if verificacao.recebe is False:
-        LOGGER.info(json.dumps({"event": "froid.lead_email_domain_refused",
-                                "com_sugestao": bool(verificacao.sugestao)}))
-        return JSONResponse(
-            status_code=422,
-            content={
-                "detail": email_dominio.mensagem(verificacao),
-                "dominio": verificacao.dominio,
-                "sugestao": verificacao.sugestao,
-            },
-        )
-    if verificacao.recebe is None:
-        LOGGER.warning(json.dumps({"event": "froid.lead_email_domain_unverified"}))
-    origem = _texto("origem", 60) or "diagnostico-nr1"
+    # de gravar, com a correção provável.
+    recusa = await _dominio_que_nao_recebe(
+        email,
+        "o kit não chegaria" if origem == ORIGEM_KIT_NR1 else "não conseguiríamos responder",
+        "leads/nr1",
+    )
+    if recusa:
+        return recusa
     lead = {
         "nome": nome, "email": email, "empresa": empresa,
         "cargo": _texto("cargo", 120), "telefone": _texto("telefone", 40),
@@ -12761,6 +12808,9 @@ async def receber_mensagem_de_contato(request: Request):
             status_code=400,
             detail="nome, e-mail e uma mensagem de ao menos 10 caracteres são obrigatórios",
         )
+    recusa = await _dominio_que_nao_recebe(email, "não conseguiríamos responder", "contato")
+    if recusa:
+        return recusa
     if not froid_mailer.mailer_enabled():
         # Sem SMTP não há para onde mandar. Devolver 200 fingindo que enviou
         # perderia a mensagem em silêncio, que é pior que a falha visível.

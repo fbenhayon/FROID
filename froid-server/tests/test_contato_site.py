@@ -308,6 +308,10 @@ class EndpointPublicoTests(unittest.TestCase):
 
         Os `return` de funcoes aninhadas ficam de fora: o ajudante `_texto`
         tem o seu, e conta-lo faria o teste reprovar codigo correto.
+
+        Fica de fora tambem o `return recusa` (02/12/2026): e a resposta 422
+        de dominio que nao recebe e-mail, montada por _dominio_que_nao_recebe
+        — uma recusa, nunca um sucesso.
         """
         envio = [
             no.lineno
@@ -329,7 +333,10 @@ class EndpointPublicoTests(unittest.TestCase):
             if isinstance(no, ast.Return)
             and no.value is not None
             and id(no) not in aninhadas
+            and not (isinstance(no.value, ast.Name) and no.value.id == "recusa")
         ]
+        self.assertIn("recusa = await _dominio_que_nao_recebe(", ast.get_source_segment(
+            self.fonte, self.funcao) if hasattr(self, "fonte") else ast.unparse(self.funcao))
         self.assertTrue(sucessos, "o endpoint nao devolve nada")
         self.assertGreater(min(sucessos), max(envio))
 

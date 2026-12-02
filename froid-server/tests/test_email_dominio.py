@@ -87,13 +87,62 @@ class OEndpointEOSiteUsamAChecagem(unittest.TestCase):
                 return ast.get_source_segment(self.MAIN, no)
         raise AssertionError(nome)
 
-    def test_recusa_antes_de_gravar_e_sem_derrubar_por_dns(self):
-        corpo = self._funcao("register_nr1_lead")
-        self.assertLess(corpo.index("email_dominio.verificar"),
-                        corpo.index("register_marketing_lead"))
-        self.assertIn("verificacao.recebe is False", corpo)
-        self.assertIn("status_code=422", corpo)
-        self.assertIn("froid.lead_email_domain_unverified", corpo)
+    def test_o_portao_recusa_so_o_que_nao_recebe(self):
+        portao = self._funcao("_dominio_que_nao_recebe")
+        self.assertIn("email_dominio.checagem_ligada()", portao)
+        self.assertIn("email_dominio.verificar", portao)
+        self.assertIn("status_code=422", portao)
+        self.assertIn("froid.email_domain_unverified", portao)
+        for chave in ('"detail"', '"dominio"', '"sugestao"'):
+            self.assertIn(chave, portao)
+
+    def test_todo_formulario_de_email_novo_passa_pelo_portao(self):
+        """02/12/2026, pedido do dono: "estender ao cadastro, ao contato e a tudo".
+
+        Cada rota: (função, o que vem depois e não pode acontecer antes da
+        checagem). Login, recuperação de senha, reenvio e admin de acesso
+        tratam contas que já existem e ficam de fora de propósito.
+        """
+        rotas = {
+            "register_nr1_lead": "register_marketing_lead",
+            "auth_register": "PROFESSIONAL_CREDENTIALS[email] = credencial",
+            "receber_mensagem_de_contato": "send_email",
+            "invite_organization_member": "TENANT_STORE.",
+            "create_session_invite": "contact_key = _patient_contact_key",
+            "accept_session_invite": "contact_key = _patient_contact_key",
+        }
+        for funcao, depois in rotas.items():
+            with self.subTest(rota=funcao):
+                corpo = self._funcao(funcao)
+                self.assertIn("await _dominio_que_nao_recebe(", corpo)
+                self.assertIn("return recusa", corpo)
+                self.assertLess(corpo.index("_dominio_que_nao_recebe("), corpo.index(depois))
+        for funcao in ("auth_password_login", "auth_password_reset_request",
+                       "admin_set_user_access", "admin_set_membership_access"):
+            with self.subTest(fora=funcao):
+                self.assertNotIn("_dominio_que_nao_recebe(", self._funcao(funcao))
+
+    def test_cada_tela_diz_o_que_se_perde(self):
+        v = ed.Verificacao(dominio="x.com.be", recebe=False)
+        self.assertIn("e não conseguiríamos responder.", ed.mensagem(v, "não conseguiríamos responder"))
+        self.assertIn("e o kit não chegaria.", ed.mensagem(v))
+
+    def test_a_checagem_desliga_por_variavel_e_sem_dnspython_nao_recusa(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"FROID_CHECAGEM_DOMINIO_EMAIL": "0"}):
+            self.assertIsNone(ed.verificar("a@qualquer.com.be").recebe)
+        with mock.patch.dict(sys.modules, {"dns": None, "dns.exception": None, "dns.resolver": None}):
+            self.assertIsNone(ed.dominio_recebe("qualquer.com.be"))
+
+    def test_o_contato_trata_o_422_nos_quatro_idiomas(self):
+        for idioma in ("", "en/", "es/", "fr/"):
+            pagina = (REPO / "froid-site-dev" / f"{idioma}sobre-contato.html").read_text(encoding="utf-8")
+            with self.subTest(idioma=idioma or "pt"):
+                self.assertIn("resposta.status === 422", pagina)
+                self.assertIn("function falhouDominio(corpo)", pagina)
+                self.assertIn("status.textContent = texto", pagina)  # nunca innerHTML com dado do servidor
+                self.assertIn("corpo.sugestao", pagina)
 
     def test_a_dependencia_esta_no_requirements(self):
         self.assertIn("dnspython==", (SERVER_DIR / "requirements.txt").read_text())

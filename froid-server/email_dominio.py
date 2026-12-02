@@ -21,6 +21,7 @@ A consulta é injetável (`consultar`) para os testes não dependerem de rede.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Callable, Optional
 
@@ -61,9 +62,17 @@ class Verificacao:
     sugestao: str = ""  # e-mail corrigido, quando houver um que recebe
 
 
+def checagem_ligada() -> bool:
+    """FROID_CHECAGEM_DOMINIO_EMAIL=0 desliga (testes com domínios fictícios)."""
+    return os.getenv("FROID_CHECAGEM_DOMINIO_EMAIL", "1").strip() not in ("0", "false", "off")
+
+
 def _consultar_dns(dominio: str, tipo: str) -> list[str]:
-    import dns.exception
-    import dns.resolver
+    try:
+        import dns.exception
+        import dns.resolver
+    except ImportError as erro:  # ambiente sem dnspython: não recusa ninguém
+        raise Indisponivel("dnspython ausente") from erro
 
     resolvedor = dns.resolver.Resolver()
     resolvedor.lifetime = TEMPO_LIMITE_SEGUNDOS
@@ -120,6 +129,8 @@ def verificar(
 ) -> Verificacao:
     local, _, dominio = email.strip().rpartition("@")
     dominio = dominio.strip().rstrip(".").lower()
+    if consultar is _consultar_dns and not checagem_ligada():
+        return Verificacao(dominio=dominio, recebe=None)
     recebe = dominio_recebe(dominio, consultar)
     sugestao = ""
     if recebe is False:
@@ -132,9 +143,13 @@ def verificar(
     return Verificacao(dominio=dominio, recebe=recebe, sugestao=sugestao)
 
 
-def mensagem(verificacao: Verificacao) -> str:
-    """O texto em pt-BR que o formulário mostra quando o domínio não recebe."""
-    texto = f"O domínio “{verificacao.dominio}” não recebe e-mail, e o kit não chegaria."
+def mensagem(verificacao: Verificacao, consequencia: str = "o kit não chegaria") -> str:
+    """O texto em pt-BR que a tela mostra quando o domínio não recebe.
+
+    `consequencia` diz o que se perde naquele formulário ("o convite não
+    chegaria", "não conseguiríamos responder").
+    """
+    texto = f"O domínio “{verificacao.dominio}” não recebe e-mail, e {consequencia}."
     if verificacao.sugestao:
         return f"{texto} Você quis dizer {verificacao.sugestao}? Corrija o e-mail e envie de novo."
     return f"{texto} Confira o endereço e envie de novo."
