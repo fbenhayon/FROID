@@ -24,7 +24,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-TEMPO_LIMITE_SEGUNDOS = 3.0
+# Medido em produção, 02/12/2026: a consulta típica leva menos de 0,5 s, mas o
+# primeiro acesso a um domínio pode passar de 3 s (foi o caso do próprio
+# domínio de origem, na Locaweb). Por isso 4 s e UMA nova tentativa só quando
+# o tempo esgota — no pior caso, cerca de 8 s de espera no formulário.
+TEMPO_LIMITE_SEGUNDOS = 4.0
+TENTATIVAS = 2
 
 # Erros de digitação comuns no fim do domínio -> o que provavelmente se quis.
 # Só viram sugestão se o domínio corrigido de fato receber e-mail.
@@ -62,14 +67,19 @@ def _consultar_dns(dominio: str, tipo: str) -> list[str]:
 
     resolvedor = dns.resolver.Resolver()
     resolvedor.lifetime = TEMPO_LIMITE_SEGUNDOS
-    try:
-        resposta = resolvedor.resolve(dominio, tipo)
-    except dns.resolver.NXDOMAIN as erro:
-        raise Inexistente(dominio) from erro
-    except dns.resolver.NoAnswer as erro:
-        raise SemResposta(dominio) from erro
-    except dns.exception.DNSException as erro:
-        raise Indisponivel(str(erro)) from erro
+    for tentativa in range(1, TENTATIVAS + 1):
+        try:
+            resposta = resolvedor.resolve(dominio, tipo)
+            break
+        except dns.resolver.NXDOMAIN as erro:
+            raise Inexistente(dominio) from erro
+        except dns.resolver.NoAnswer as erro:
+            raise SemResposta(dominio) from erro
+        except dns.exception.Timeout as erro:
+            if tentativa == TENTATIVAS:
+                raise Indisponivel(str(erro)) from erro
+        except dns.exception.DNSException as erro:
+            raise Indisponivel(str(erro)) from erro
     if tipo == "MX":
         return [r.exchange.to_text() for r in resposta]
     return [r.to_text() for r in resposta]
