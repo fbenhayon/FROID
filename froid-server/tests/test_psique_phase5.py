@@ -163,7 +163,10 @@ def test_pricing_pages_exist_in_four_languages_and_load_the_shared_script():
         assert pagina.exists(), pagina
         texto = pagina.read_text(encoding="utf-8")
         assert "psique-pricing-v2.js" in texto
-        assert "psique-pricing-v2.css" in texto
+        # O estilo da calculadora mora em psique-v2-site.css desde a troca de
+        # visual do Psique (09/11/2026, commit 9e99f4d2); psique-pricing-v2.css
+        # ficou sem pagina que o carregasse e saiu do site em 04/12/2026.
+        assert "psique-v2-site.css" in texto
         assert 'id="pv2-ofertas"' in texto and 'id="pv2-trial"' in texto
         assert 'id="pv2-calculadora"' in texto
 
