@@ -72,6 +72,26 @@ class OKitSoSaiPorCadastroEPorEmail(unittest.TestCase):
         self.assertIn('"inexistente"', portao)
         self.assertEqual(list((REPO / "froid-site-dev").rglob("*planilha-estrutura*")), [])
 
+    def test_a_planilha_do_kit_vai_travada(self):
+        """Pedido do dono, 04/12/2026: "travar as fórmulas para impedir quaisquer
+        alterações". Lê o arquivo que o kit entrega, não o gerador."""
+        import zipfile
+        arquivo = SERVER_DIR / "assets" / "froid-planilha-estrutura-nr1.xlsx"
+        with zipfile.ZipFile(arquivo) as z:
+            pasta = z.read("xl/workbook.xml").decode("utf-8")
+            self.assertIn("<workbookProtection", pasta)
+            self.assertIn('lockStructure="1"', pasta)
+            abas = [n for n in z.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)]
+            self.assertEqual(len(abas), 6)
+            for aba in abas:
+                with self.subTest(aba=aba):
+                    xml = z.read(aba).decode("utf-8")
+                    self.assertRegex(xml, r'<sheetProtection[^>]*sheet="1"')
+                    self.assertRegex(xml, r'<sheetProtection[^>]*password="[0-9A-F]+"')
+        gerador = (REPO / "tools" / "gerar-planilha-estrutura-nr1.py").read_text(encoding="utf-8")
+        # Só o que é preenchimento é destravado.
+        self.assertIn("if col in colunas_entrada:\n                c.protection = DESTRAVADA", gerador)
+
     def test_nenhum_pdf_do_kit_no_site_publico(self):
         for site in ("froid-site-dev", "froid-site"):
             achados = list((REPO / site).rglob("*kit*nr1*.pdf"))

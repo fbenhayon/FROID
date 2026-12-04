@@ -31,7 +31,8 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.comments import Comment
 from openpyxl.formatting.rule import FormulaRule
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Protection, Side
+from openpyxl.workbook.protection import WorkbookProtection
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -56,6 +57,12 @@ CINZA = PatternFill("solid", fgColor="EEF2F7")
 CABECALHO = PatternFill("solid", fgColor=AZUL_NOITE)
 VERMELHO_CLARO = PatternFill("solid", fgColor="FDE2E2")
 VERDE_CLARO = PatternFill("solid", fgColor="DCFCE7")
+# Pedido do dono, 04/12/2026: "travar as fórmulas para impedir quaisquer
+# alterações". Toda aba fica protegida; só as células amarelas (preenchimento)
+# são destravadas. A senha impede a alteração por descuido — proteção de
+# planilha do Excel não é cofre, e a planilha não guarda segredo nenhum.
+SENHA_DA_PROTECAO = "FROID-NR1"
+DESTRAVADA = Protection(locked=False)
 LINHA = Side(style="thin", color="CBD5E1")
 BORDA = Border(left=LINHA, right=LINHA, top=LINHA, bottom=LINHA)
 
@@ -85,8 +92,8 @@ def titulo(ws, texto: str, subtitulo: str) -> None:
     ws["A1"].font = f(bold=True, size=14, color=AZUL_NOITE)
     ws["A2"] = subtitulo
     ws["A2"].font = f(size=10, color="475569")
-    ws["A3"] = ("Células amarelas: preencha.  Células cinza: calculadas, não edite.  "
-                "Linhas em itálico cinza: exemplo — apague antes de usar.")
+    ws["A3"] = ("Células amarelas: preencha.  Células cinza: calculadas e travadas.  "
+                "Linhas em itálico cinza: exemplo — apague o conteúdo (tecla Delete) antes de usar.")
     ws["A3"].font = f(size=9, italic=True, color="64748B")
 
 
@@ -113,6 +120,8 @@ def preparar(ws, colunas_entrada: str, colunas_calculo: str, linhas: int = LINHA
             c.border = BORDA
             c.font = f(size=10)
             c.fill = AMARELO if col in colunas_entrada else CINZA
+            if col in colunas_entrada:
+                c.protection = DESTRAVADA
 
 
 def exemplo(ws, linha: int, valores: dict) -> None:
@@ -143,6 +152,8 @@ def leia_primeiro(wb: Workbook) -> None:
             "pessoas cada um tem em cada endereço.",
             "4. Aba “4 Convites”: a matrícula (ou o código do contrato) de cada pessoa e o grupo "
             "dela — um setor ou um grupo por função.",
+            "As abas estão protegidas: só as células amarelas aceitam digitação; fórmulas, "
+            "conferências e regras ficam travadas. Cada aba já traz linhas suficientes.",
         ]),
         ("COMO LEVAR AO FROID — o painel não recebe arquivo; você copia uma coluna", [
             "• Abas 1 e 2: digite no Cadastro do FROID (etapas Estabelecimentos e Setores) ou "
@@ -398,6 +409,21 @@ def convites(wb: Workbook) -> None:
     listas.sheet_state = "hidden"
 
 
+def proteger(ws) -> None:
+    """Trava a aba: só as células destravadas em preparar() aceitam digitação.
+
+    Ficam liberados selecionar (para copiar "Colar no FROID") e ajustar largura
+    de coluna e altura de linha. Inserir ou excluir linhas e colunas fica
+    travado: deslocaria as fórmulas. As linhas já preparadas bastam (LINHAS).
+    """
+    ws.protection.sheet = True
+    ws.protection.password = SENHA_DA_PROTECAO
+    ws.protection.selectLockedCells = False
+    ws.protection.selectUnlockedCells = False
+    ws.protection.formatColumns = False
+    ws.protection.formatRows = False
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -416,6 +442,10 @@ def main() -> None:
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToWidth = 1
         ws.page_setup.fitToHeight = 0
+        proteger(ws)
+    # Estrutura travada: sem apagar, renomear, mover ou reexibir abas (a aba
+    # "Listas", oculta, alimenta as listas suspensas da aba 4).
+    wb.security = WorkbookProtection(workbookPassword=SENHA_DA_PROTECAO, lockStructure=True)
     wb.save(saida)
     print(f"Planilha gerada: {saida}")
 
