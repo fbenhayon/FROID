@@ -137,6 +137,24 @@ class AsCitacoesContinuamSeparadas(unittest.TestCase):
         ]
         self.assertEqual(vazando, [], "fonte interna sairia listada como referencia cientifica")
 
+    def test_a_citacao_da_ficha_passa_mesmo_sem_o_prefixo(self):
+        """O modelo nem sempre copia o rotulo inteiro.
+
+        A secao "Referencias utilizadas" da resposta so guarda a linha que o
+        filtro reconhece. Com o prefixo "Referencia cientifica:" toda linha
+        passa; sem ele, so passa se o autor ou o veiculo for um marcador. Ate
+        04/12/2026 Yamamoto (PLOS ONE) nao era, e a linha seria cortada da
+        resposta embora a ficha a cite. A regra vale para toda ficha.
+        """
+        import explica_clinico
+
+        e_cientifica = self._filtro()
+        prefixo = "Referencia cientifica: "
+        for indice in explica_clinico.CATALOGO:
+            for referencia in indice.referencias:
+                with self.subTest(rotulo=indice.rotulo, referencia=referencia):
+                    self.assertTrue(e_cientifica(f"- {referencia.replace(prefixo, '')}"))
+
 
 class ABaseDescreveOQueOCodigoFaz(unittest.TestCase):
     def test_jitter_e_shimmer_declaram_a_unidade_de_analise(self):

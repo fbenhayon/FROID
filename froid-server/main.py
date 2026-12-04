@@ -1048,6 +1048,11 @@ SCIENTIFIC_CITATION_MARKERS = {
     "hamd",
     "young",
     "ymrs",
+    # 04/12/2026: sem estes, a linha "- Yamamoto et al. (2020), PLOS ONE..."
+    # escrita pelo modelo sem o prefixo "Referencia cientifica:" seria cortada
+    # da secao de referencias da resposta, embora a ficha a cite.
+    "yamamoto",
+    "plos one",
     "doi",
     "pubmed",
     "journal",
