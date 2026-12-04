@@ -1,4 +1,11 @@
-"""O percurso do Psique em demonstracao.html: ancoras vivas e numeros com fonte.
+"""O percurso do Psique: ancoras vivas e numeros com fonte.
+
+ONDE ELE MORA (04/12/2026). O percurso nasceu em demonstracao.html; na
+separacao do site em psique/ e nr1/ (09/11/2026) ele passou a ser
+psique/como-funciona-clinico.html, e demonstracao.html virou redirecionamento
+para /psique/. Este arquivo continuou lendo o endereco antigo e falhava desde
+entao, sem conferir nada. Agora le a pagina que o menu chama de "Como
+funciona", que e onde os tres numeros abaixo estao publicados.
 
 O CASO QUE ISTO EXISTE PARA IMPEDIR
 -----------------------------------
@@ -45,7 +52,18 @@ from pathlib import Path
 SERVER_DIR = Path(__file__).resolve().parents[1]
 REPO = SERVER_DIR.parent
 SITE = REPO / "froid-site-dev"
-PERCURSO = SITE / "demonstracao.html"
+CHAVE = "psique/como-funciona-clinico.html"
+PERCURSO = SITE / CHAVE
+# As traducoes tem a propria estrutura de secoes (mais antiga que a do pt-BR).
+# O NAV_SECOES e um mapa so para os quatro idiomas, e o gerador do header
+# (tools/gerar-header-do-site.py) emite, em cada arquivo, so as ancoras que
+# existem nele. Logo a regra do mapa e "toda ancora existe em ALGUMA versao".
+VERSOES = [PERCURSO] + sorted(SITE.glob("*/" + CHAVE))
+# Secoes que ficam fora do menu por decisao do dono (24/11/2026, commit
+# 5da26e92): a calculadora de "Profissionais e clinicas" e o resgate foram
+# copiados para todas as paginas do Psique, e pô-los no menu repetiria o
+# mesmo link em oito colunas.
+FORA_DO_MENU = {"calculadora-psique", "resgate-bonificacao"}
 SCRIPT_JS = SITE / "site-assets" / "script.js"
 LIVE_SESSION = REPO / "froid-dashboard" / "src" / "pages" / "LiveSession.tsx"
 
@@ -57,10 +75,10 @@ def _ler(caminho):
 def _ancoras_do_menu():
     """Os pares [ancora, rotulo] que o NAV_SECOES declara para a pagina."""
     js = _ler(SCRIPT_JS)
-    bloco = js.split('"demonstracao.html": [', 1)
+    bloco = js.split('"%s": [' % CHAVE, 1)
     if len(bloco) != 2:
         raise AssertionError(
-            "NAV_SECOES nao tem mais a entrada de demonstracao.html. Se a "
+            "NAV_SECOES nao tem mais a entrada de %s. Se a " % CHAVE +
             "pagina saiu do menu, este teste precisa saber disso."
         )
     # O fechamento e "\n  ]", na indentacao do mapa. Cortar no primeiro "]"
@@ -81,16 +99,23 @@ class AsSecoesDoPercursoEOMenuNaoDivergem(unittest.TestCase):
     """Nem ancora de menu sem secao, nem secao sem entrada no menu."""
 
     def setUp(self):
-        self.html = _ler(PERCURSO)
-        self.secoes = set(re.findall(r'<section[^>]*\sid="([^"]+)"', self.html))
+        padrao = r'<section[^>]*\sid="([^"]+)"'
+        self.secoes = set(re.findall(padrao, _ler(PERCURSO)))
+        self.em_algum_idioma = set()
+        for versao in VERSOES:
+            self.em_algum_idioma |= set(re.findall(padrao, _ler(versao)))
         self.menu = _ancoras_do_menu()
 
+    def test_existem_as_traducoes(self):
+        """Sem elas, o teste abaixo passaria a exigir so o pt-BR sem avisar."""
+        self.assertEqual(len(VERSOES), 4, [str(v) for v in VERSOES])
+
     def test_toda_ancora_do_menu_existe_na_pagina(self):
-        faltando = [a for a, _ in self.menu if a not in self.secoes]
+        faltando = [a for a, _ in self.menu if a not in self.em_algum_idioma]
         self.assertEqual(
             [], faltando,
-            "NAV_SECOES aponta para secoes que nao existem em "
-            "demonstracao.html: %s" % faltando,
+            "NAV_SECOES aponta para secoes que nao existem em nenhuma versao "
+            "de %s: %s" % (CHAVE, faltando),
         )
 
     def test_toda_secao_da_pagina_esta_no_menu(self):
@@ -98,11 +123,11 @@ class AsSecoesDoPercursoEOMenuNaoDivergem(unittest.TestCase):
         # escrita na pagina e nunca acrescentada ao mapa fica inalcancavel
         # pelo header, exatamente como a pagina inteira ficou ate 21/09/2026.
         no_menu = {a for a, _ in self.menu}
-        de_fora = sorted(self.secoes - no_menu)
+        de_fora = sorted(self.secoes - no_menu - FORA_DO_MENU)
         self.assertEqual(
             [], de_fora,
-            "Secoes de demonstracao.html fora do NAV_SECOES: %s. Acrescente-as "
-            "e rode tools/gerar-header-do-site.py." % de_fora,
+            "Secoes de %s fora do NAV_SECOES: %s. Acrescente-as " % (CHAVE, de_fora) +
+            "e rode tools/gerar-header-do-site.py.",
         )
 
     def test_o_menu_nao_repete_ancora(self):
@@ -165,7 +190,7 @@ class OsNumerosDoPercursoTemUmaFonte(unittest.TestCase):
         minutos = int(m.group(1))
         self.assertIn(
             "a cada %d minutos" % minutos, self.html,
-            "demonstracao.html nao diz que o corte automatico fecha a cada %d "
+            "como-funciona-clinico.html nao diz que o corte automatico fecha a cada %d "
             "minutos, que e o que TRANSCRIPT_SUMMARY_WINDOW_MS vale." % minutos,
         )
 
@@ -177,7 +202,7 @@ class OsNumerosDoPercursoTemUmaFonte(unittest.TestCase):
         segundos = int(m.group(1))
         self.assertIn(
             "a partir de %d segundos" % segundos, self.html,
-            "demonstracao.html nao diz o minimo real do corte manual (%d s)."
+            "como-funciona-clinico.html nao diz o minimo real do corte manual (%d s)."
             % segundos,
         )
 
@@ -186,7 +211,7 @@ class OsNumerosDoPercursoTemUmaFonte(unittest.TestCase):
         segundos = int(m.group(1))
         self.assertIn(
             "%d segundos de calibra" % segundos, self.html,
-            "demonstracao.html descreve uma calibracao diferente da que o "
+            "como-funciona-clinico.html descreve uma calibracao diferente da que o "
             "painel trava (%d s)." % segundos,
         )
         # A pagina de Tecnologia e dona do assunto e tem a sua propria copia.

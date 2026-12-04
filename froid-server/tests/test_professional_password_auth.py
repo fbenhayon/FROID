@@ -252,9 +252,14 @@ class ProfessionalPasswordAuthTests(unittest.TestCase):
 
     def test_campos_de_senha_nao_pedem_autocompletar_de_senha_salva(self):
         # Duas na recuperação (nova senha e confirmação); duas no cadastro.
+        # E, desde 10/11/2026 (commit 2d8ae654, "Evita preenchimento
+        # automático no login"), também a do login: o formulário de entrada
+        # passou a pedir autoComplete="off" no e-mail e "new-password" na
+        # senha, para o navegador não preencher a senha salva. Até então este
+        # teste exigia "current-password" ali e falhava desde aquela data.
         self.assertEqual(self.acesso.count('autoComplete="new-password"'), 2)
-        self.assertEqual(self.login.count('autoComplete="new-password"'), 2)
-        self.assertIn('autoComplete="current-password"', self.login)
+        self.assertEqual(self.login.count('autoComplete="new-password"'), 3)
+        self.assertNotIn('autoComplete="current-password"', self.login)
 
     def test_aba_de_cadastro_depende_do_servidor(self):
         self.assertIn("registrationEnabled", self.login)

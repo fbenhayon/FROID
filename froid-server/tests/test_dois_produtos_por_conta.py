@@ -413,6 +413,7 @@ class AsPortasExistem(unittest.TestCase):
         cls.app = (d / "App.tsx").read_text(encoding="utf-8")
         cls.dashboard = (d / "pages" / "Dashboard.tsx").read_text(encoding="utf-8")
         cls.nr1 = (d / "pages" / "Nr1Dashboard.tsx").read_text(encoding="utf-8")
+        cls.admin = (d / "pages" / "AdminDashboard.tsx").read_text(encoding="utf-8")
 
     def test_a_tela_de_escolha_abre_para_quem_pode_acrescentar(self):
         self.assertIn("!produtoQuePodeSerAcrescentado(user)", self.app)
@@ -425,6 +426,14 @@ class AsPortasExistem(unittest.TestCase):
         self.assertIn("Adicionar FROID Psique", self.nr1)
         self.assertIn('nav("/access/produto")', self.nr1)
 
+    # A porta "Conformidade NR-1" do painel clinico saiu em 04/11/2026 (commit
+    # 4ec21fcb, "Ajusta fluxos de painel e gestao clinica"); a troca de
+    # contexto passou a viver em /admin, na lista "Clientes NR-1" e no botao
+    # NR-1 do cabecalho. Os dois testes abaixo liam o Dashboard.tsx e falhavam
+    # desde entao. Reescritos em 04/12/2026 para a porta que existe, com a
+    # mesma garantia: entrar no NR-1 leva a organizacao junto, e a falha da
+    # troca aparece na tela.
+
     def test_a_porta_do_nr1_leva_a_organizacao_junto(self):
         """`nav("/nr1")` mudava so a URL.
 
@@ -433,15 +442,17 @@ class AsPortasExistem(unittest.TestCase):
         produto so isso nunca apareceu, porque a unica organizacao ja era a
         certa — e um defeito que so nasce quando a segunda existe.
         """
-        self.assertIn("const abrirNr1 = async () =>", self.dashboard)
-        self.assertIn("irParaContexto(empresa.organization_id", self.dashboard)
-        self.assertIn("organizacoesNr1(user)", self.dashboard)
+        self.assertIn("const abrirNr1 = async (organizationId: string) =>", self.admin)
+        self.assertIn('irParaContexto(organizationId, "/nr1")', self.admin)
+        self.assertIn("organizacoesNr1(user)", self.admin)
+        # E o painel clinico nao voltou a ter a navegacao crua.
+        self.assertNotIn('nav("/nr1")', self.dashboard)
 
     def test_a_falha_da_troca_de_contexto_aparece_na_tela(self):
         # Navegar assim mesmo levaria a um painel NR-1 vazio, indistinguivel de
         # "esta empresa nao tem nada".
-        self.assertIn("setErroContexto(erro)", self.dashboard)
-        self.assertIn("{erroContexto}", self.dashboard)
+        self.assertIn("if (erro) setErroDeContexto(erro);", self.admin)
+        self.assertIn("{erroDeContexto}", self.admin)
 
     def test_a_porta_do_nr1_nao_depende_mais_do_tipo_primario(self):
         # Lia `account_type === "nr1_company"`, e a porta sumia justamente para

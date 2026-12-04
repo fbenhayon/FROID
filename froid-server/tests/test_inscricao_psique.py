@@ -152,21 +152,24 @@ class OFormularioPublicoEntregaOsDados(unittest.TestCase):
     """
 
     def test_todo_formulario_de_resgate_envia_ao_contato(self):
-        achados = 0
-        for site in ("froid-site-dev",):
+        # Os dois sites, de proposito: o formulario morava no publico
+        # (froid-site), que desde 23/11/2026 (commit 63683abb) so guarda
+        # redirecionamentos, robots e sitemap. A exigencia de achar ao menos
+        # um formulario saiu em 04/12/2026: ela contradizia
+        # OFormularioQueDescartavaNaoVolta, que proibe o voucher-form no Site
+        # II, e falhava desde que a landing antiga saiu. Se ele voltar a
+        # qualquer dos dois, volta enviando ao /api/contato.
+        for site in ("froid-site", "froid-site-dev"):
             for caminho in sorted((REPO / site).rglob("*.html")):
                 texto = caminho.read_text(encoding="utf-8")
                 if 'id="voucher-form"' not in texto:
                     continue
-                achados += 1
                 with self.subTest(pagina=str(caminho.relative_to(REPO))):
                     self.assertIn("fetch('/api/contato'", texto)
                     self.assertNotIn("window.location.href = 'https://www.froid.com.br/cadastro'", texto)
                     for proibido in ("FROID-PSI-", "Foram Liberadas", "claimedVoucher",
                                      "Termo de Consentimento para Demonstração Clínica"):
                         self.assertNotIn(proibido, texto)
-        # A landing publica tem o formulario; se ele sumir, o teste avisa.
-        self.assertGreaterEqual(achados, 1)
 
 
 if __name__ == "__main__":

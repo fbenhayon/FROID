@@ -173,7 +173,12 @@ class OSitePublicaOQueOServidorCobra(unittest.TestCase):
         """
         psique = (REPO / "froid-site-dev" / "psique" / "precos-psique.html").read_text(encoding="utf-8")
         nr1 = (REPO / "froid-site-dev" / "nr1" / "precos-nr1.html").read_text(encoding="utf-8")
-        self.assertIn("precos-nr1.html", psique, "Psique nao aponta para precos NR-1")
+        # Desde 09/11/2026 (commit 9e99f4d2, determinacao do dono) as paginas
+        # do Psique nao tem link de corpo para outras paginas: ficam header e
+        # rodape. O caminho para o NR-1 sai de la, para a Apresentacao, que e
+        # onde os precos do NR-1 estao desde 23/11/2026. Exigir
+        # "precos-nr1.html" aqui falhava desde entao.
+        self.assertIn('href="../nr1/apresentacao-nr1.html"', psique, "Psique nao aponta para o NR-1")
         self.assertIn("precos-psique.html", nr1, "NR-1 nao aponta para precos Psique")
         self.assertNotIn("por trabalhador", psique)
         self.assertNotIn("Faixa 1", psique)

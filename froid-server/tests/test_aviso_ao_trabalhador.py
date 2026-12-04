@@ -261,59 +261,62 @@ class OTrabalhadorNaoAssinaTCLE(unittest.TestCase):
         )
 
 
-class OSiteExplicaOProcedimentoNosQuatroIdiomas(unittest.TestCase):
+class OSitePublicaOPisoDeAnonimatoNosQuatroIdiomas(unittest.TestCase):
     """A promessa publicada e a mesma que o codigo executa.
 
-    Determinacao do dono: detalhar no site o procedimento que garante o
-    anonimato. Isso cria um espelho — a afirmacao passa a viver em cinco
-    lugares (quatro paginas e o codigo) — e espelho que ninguem confere diverge
-    em silencio, que e o §2.7 desta casa. Esta classe e o conferidor.
+    Ate 05/11/2026 esta classe conferia a secao "Por que ninguem consegue saber
+    quem respondeu o que" de como-funciona-nr1.html, nos quatro idiomas (HMAC,
+    piso de coorte, elo rompido no mesmo commit, ordem judicial). O dono
+    retirou a pagina nessa data (commit d9cb91c2; copia em
+    docs/site-archive/2026-11-05/), e as asserções ficaram lendo um arquivo
+    que nao existia mais. Reescrita em 04/12/2026 para o que o site publica
+    hoje: a secao "Anonimato" da Cadeia de Comando (nr1/contratacao-nr1.html),
+    que da os dois pisos em numero. Numero publicado e espelho (§2.7): os dois
+    tem de ser os de nr1_compliance, em cada idioma.
     """
 
-    PAGINAS = {
-        "": "Por que ninguém consegue saber quem respondeu o quê",
-        "en/": "Why nobody can know who answered what",
-        "es/": "Por qué nadie puede saber quién respondió qué",
-        "fr/": "Pourquoi personne ne peut savoir qui a répondu quoi",
-    }
+    PAGINAS = ("", "en/", "es/", "fr/")
 
-    def _texto(self, prefixo):
-        return (
-            ROOT / "froid-site-dev" / prefixo / "como-funciona-nr1.html"
+    def _secao(self, prefixo):
+        texto = (
+            ROOT / "froid-site-dev" / prefixo / "nr1" / "contratacao-nr1.html"
         ).read_text(encoding="utf-8")
+        inicio = texto.index('id="anonimato"')
+        fim = texto.find("<section", inicio)
+        return _sem_quebra(texto[inicio : fim if fim != -1 else None])
 
     def test_a_secao_existe_nos_quatro_idiomas(self):
-        for prefixo, titulo in self.PAGINAS.items():
+        for prefixo in self.PAGINAS:
             with self.subTest(idioma=prefixo or "pt"):
-                texto = self._texto(prefixo)
-                self.assertIn(titulo, texto)
-                self.assertIn('id="anonimato-das-respostas"', texto)
+                self.assertTrue(self._secao(prefixo))
 
-    def test_os_quatro_fatos_estao_em_todas_as_versoes(self):
-        """Se um idioma perder um passo, a promessa fica menor naquele mercado."""
-        marcas = {
-            "": ("HMAC-SHA256", "piso de coorte", "no mesmo commit", "ordem judicial"),
-            "en/": ("HMAC-SHA256", "cohort floor", "in the same commit", "court order"),
-            "es/": ("HMAC-SHA256", "piso de cohorte", "en el mismo commit", "orden judicial"),
-            "fr/": ("HMAC-SHA256", "seuil de cohorte", "dans le même commit", "décision de justice"),
-        }
-        for prefixo, esperadas in marcas.items():
-            texto = self._texto(prefixo)
-            for marca in esperadas:
-                with self.subTest(idioma=prefixo or "pt", marca=marca):
-                    self.assertIn(marca, texto)
+    def test_os_dois_pisos_sao_os_do_codigo_em_todas_as_versoes(self):
+        """Se um idioma ficar com o piso antigo, a promessa muda naquele mercado."""
+        from nr1_compliance import MIN_COHORT_CUT, MIN_COHORT_TOTAL
 
-    def test_o_site_tambem_admite_o_que_nao_promete(self):
-        """A ressalva viaja junto com a promessa, ou a promessa vira exagero."""
-        admissoes = {
-            "": "sabe <strong>se</strong> você respondeu",
-            "en/": "knows <strong>whether</strong> you answered",
-            "es/": "sabe <strong>si</strong> usted respondió",
-            "fr/": "sait donc <strong>si</strong> vous avez répondu",
+        frases = {
+            "": (
+                f"menos de {MIN_COHORT_CUT} respondentes",
+                f"menos de {MIN_COHORT_TOTAL} respostas concluídas",
+            ),
+            "en/": (
+                f"fewer than {MIN_COHORT_CUT} respondents",
+                f"fewer than {MIN_COHORT_TOTAL} completed responses",
+            ),
+            "es/": (
+                f"menos de {MIN_COHORT_CUT} encuestados",
+                f"menos de {MIN_COHORT_TOTAL} respuestas completadas",
+            ),
+            "fr/": (
+                f"moins de {MIN_COHORT_CUT} répondants",
+                f"moins de {MIN_COHORT_TOTAL} réponses complètes",
+            ),
         }
-        for prefixo, frase in admissoes.items():
-            with self.subTest(idioma=prefixo or "pt"):
-                self.assertIn(frase, self._texto(prefixo))
+        for prefixo, esperadas in frases.items():
+            secao = self._secao(prefixo)
+            for frase in esperadas:
+                with self.subTest(idioma=prefixo or "pt", frase=frase):
+                    self.assertIn(frase, secao)
 
     def test_o_que_o_site_afirma_o_codigo_executa(self):
         """Cada fato publicado amarrado ao mecanismo, e nao a prosa."""

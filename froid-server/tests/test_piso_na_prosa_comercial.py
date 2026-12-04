@@ -187,27 +187,58 @@ class OPisoAfirmadoEmProsa(unittest.TestCase):
 
 
 class APromessaDePorteNaoPodeFecharPorta(unittest.TestCase):
-    """'~210 trabalhadores' e projecao de adesao, nao limite de porte."""
+    """'~210 trabalhadores' e projecao de adesao, nao limite de porte.
 
-    def test_a_proposta_nao_afirma_que_abaixo_de_210_nao_ha_resultado(self):
+    Ate 04/12/2026 os dois testes daqui liam so nr1/proposta-nr1.html e
+    exigiam a frase "a partir de 15 trabalhadores". A reestruturacao do NR-1
+    (commit db412c96) tirou essa frase, e a proposta virou redirecionamento
+    para a Cadeia de Comando (63683abb). Agora a regra varre todas as paginas
+    do NR-1 em pt-BR, e cada frase e conferida onde quer que esteja.
+    """
+
+    def setUp(self):
+        self.paginas = sorted((SITE / "nr1").glob("*.html"))
+        self.assertTrue(self.paginas, "nenhuma pagina do NR-1 encontrada")
+
+    def test_nenhuma_pagina_afirma_que_abaixo_de_210_nao_ha_resultado(self):
         # A frase original dizia "Abaixo de aproximadamente 210 trabalhadores
         # (...) a campanha nao produz resultado liberavel". Falso desde a
         # migration 027: de 15 a 210 a campanha publica, em censo ou com
         # adesao proporcionalmente maior. A frase custava a faixa inteira.
-        texto = (SITE / "nr1" / "proposta-nr1.html").read_text(encoding="utf-8")
-        self.assertNotRegex(
-            texto,
-            r"Abaixo de aproximadamente 210 trabalhadores[^<]*n[aã]o produz resultado",
-        )
+        for pagina in self.paginas:
+            with self.subTest(pagina=pagina.name):
+                self.assertNotRegex(
+                    pagina.read_text(encoding="utf-8"),
+                    r"Abaixo de (aproximadamente )?210 trabalhadores[^<]*n[aã]o produz resultado",
+                )
 
-    def test_a_proposta_diz_que_a_faixa_pequena_entra_por_censo(self):
-        # E a frase que abre a faixa de 15 a 210 — e ela precisa vir com o
-        # preco dito: nessa faixa uma unica recusa suspende o inventario.
-        # Vender "agora atende empresa pequena" sem isso gera cliente
-        # insatisfeito no fim da coleta.
-        texto = (SITE / "nr1" / "proposta-nr1.html").read_text(encoding="utf-8")
-        self.assertRegex(texto, r"a partir de 15 trabalhadores")
-        self.assertRegex(texto, r"uma [uú]nica recusa suspende o invent[aá]rio")
+    def test_o_limite_do_censo_publicado_e_o_do_codigo(self):
+        """"Abaixo de N pessoas na unidade, a amostra necessaria vira censo."
+
+        N e espelho de required_sample (CENSUS_THRESHOLD, Z e margem): e o
+        menor efetivo em que a amostra deixa de ser o quadro inteiro.
+        """
+        from nr1_compliance import required_sample
+
+        n = next(p for p in range(1, 10_000) if required_sample(p) < p)
+        achados = 0
+        for pagina in self.paginas:
+            texto = pagina.read_text(encoding="utf-8")
+            for m in re.finditer(r"Abaixo de (\d+) pessoas na unidade, a amostra necess[aá]ria vira censo", texto):
+                achados += 1
+                with self.subTest(pagina=pagina.name):
+                    self.assertEqual(int(m.group(1)), n)
+        self.assertGreater(achados, 0, "a frase do censo sumiu; reveja este teste")
+
+    def test_quem_vende_a_faixa_pequena_diz_o_preco_dela(self):
+        # Vender "agora atende empresa pequena" sem dizer que, nessa faixa,
+        # uma unica recusa suspende o inventario gera cliente insatisfeito no
+        # fim da coleta. A promessa so pode aparecer com a ressalva.
+        for pagina in self.paginas:
+            texto = pagina.read_text(encoding="utf-8")
+            if re.search(r"a partir de \d+ trabalhadores", texto):
+                with self.subTest(pagina=pagina.name):
+                    self.assertRegex(texto, r"uma [uú]nica recusa suspende o invent[aá]rio")
 
 
 if __name__ == "__main__":

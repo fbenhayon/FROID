@@ -16,6 +16,7 @@ lugar do documento.
 """
 
 import ast
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -40,19 +41,25 @@ def _corpo_da_funcao(fonte: str, nome: str) -> str:
 
 
 class AEtapaDoValorEntreSetoresEConferencia(unittest.TestCase):
-    def test_os_cinco_passos_estao_na_ordem(self):
-        for numero, titulo in (
-            (1, "A empresa"),
-            (2, "Estabelecimentos"),
-            (3, "Setores"),
-            (4, "Valor"),
-            (5, "Conferência"),
-        ):
-            with self.subTest(passo=numero):
-                self.assertIn(
-                    f'<Passo numero={{{numero}}} atual={{passo}} titulo="{titulo}" />',
-                    CADASTRO,
-                )
+    def test_os_passos_estao_na_ordem(self):
+        """O Valor vem depois de tudo o que o alimenta e antes da Conferencia.
+
+        Ate 23/11/2026 cada etapa era um `<Passo numero={n} ... />` escrito a
+        mao, e este teste procurava as cinco linhas. Desde o commit 4e3ccb97
+        (etapas viram links) elas sao geradas da lista ETAPAS, e em 30/11/2026
+        entrou "Grupos por funcao" entre Setores e Valor. Reescrito em
+        04/12/2026 para ler a lista, que e a fonte da ordem.
+        """
+        achado = re.search(r"const ETAPAS = \[(.*?)\];", CADASTRO, re.S)
+        self.assertIsNotNone(achado, "lista ETAPAS nao encontrada")
+        etapas = re.findall(r'"([^"]+)"', achado.group(1))
+        self.assertEqual(
+            etapas,
+            ["A empresa", "Estabelecimentos", "Setores", "Grupos por função",
+             "Valor", "Conferência"],
+        )
+        self.assertIn("{ETAPAS.map((titulo, i) => (", CADASTRO)
+        self.assertIn("numero={i + 1}", CADASTRO)
 
     def test_o_painel_nao_calcula_preco(self):
         """Repetir a formula aqui seria a decima terceira copia do preco.

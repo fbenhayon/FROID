@@ -89,18 +89,48 @@ class AAnaliseUsaMicrofoneCru(unittest.TestCase):
 
 
 class ProsaClinicaExigeMedida(unittest.TestCase):
-    def test_os_fatores_tecnicos_consultam_a_procedencia(self):
-        i = PROFISSIONAL.index("function dissonanceTechnicalFactors")
-        trecho = PROFISSIONAL[i : i + 1800]
-        self.assertIn('audioMeta?.voice_features_source === "real_pcm"', trecho)
+    """A prosa saiu; a regra fica para quando ela voltar.
 
-    def test_sem_medida_o_profissional_le_que_nao_ha_medida(self):
-        self.assertIn("Sem áudio medido do paciente nesta janela", PROFISSIONAL)
+    Ate 06/10/2026 esta classe conferia `dissonanceTechnicalFactors` em
+    LiveSession.tsx: que a funcao consultava `voice_features_source`, que sem
+    medida o profissional lia "Sem audio medido do paciente nesta janela", e
+    que a frase espastica continuava existindo para o caso medido. A funcao
+    inteira saiu no commit 5271ccd7 (painel facial passa a usar o motor unico;
+    o teste do painel, facial-analysis.test.tsx, exige a ausencia dela). As
+    tres asserções ficaram procurando um texto que nao existia mais.
 
-    def test_a_frase_espastica_continua_existindo_para_o_caso_medido(self):
-        """O portao nao pode virar censura: com voz real, o achado vale e deve
-        aparecer."""
-        self.assertIn("contração espástica involuntária", PROFISSIONAL)
+    Reescrita em 04/12/2026: nenhuma tela do painel publica prosa de achado
+    vocal sem consultar a procedencia no mesmo trecho. Hoje isso vale por
+    vacuidade (a prosa nao existe); se ela voltar, volta com o portao.
+    """
+
+    # Prosa, nao nome de campo: `mfcc9_delta_delta_spastic_alert` e a medida.
+    FRASES_DE_ACHADO_VOCAL = ("espástic", "contracao espastica")
+
+    def test_a_funcao_antiga_nao_voltou_sem_o_portao(self):
+        self.assertNotIn("function dissonanceTechnicalFactors(", PROFISSIONAL)
+
+    def test_achado_vocal_em_prosa_so_com_procedencia_ao_lado(self):
+        fontes = [
+            f for f in PAINEL_DIR.rglob("*.ts*")
+            if ".test." not in f.name
+        ]
+        self.assertTrue(fontes, "o glob do painel nao achou arquivo nenhum")
+        sem_portao = []
+        for fonte in fontes:
+            texto = fonte.read_text(encoding="utf-8", errors="ignore")
+            baixo = texto.lower()
+            for frase in self.FRASES_DE_ACHADO_VOCAL:
+                inicio = 0
+                while True:
+                    i = baixo.find(frase, inicio)
+                    if i == -1:
+                        break
+                    janela = texto[max(0, i - 1800) : i + 200]
+                    if "voice_features_source" not in janela:
+                        sem_portao.append(f"{fonte.name}: ...{texto[i:i + 60]}...")
+                    inicio = i + 1
+        self.assertEqual([], sem_portao)
 
 
 class OMotorContinuaDeclarandoAOrigem(unittest.TestCase):
