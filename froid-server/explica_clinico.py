@@ -132,7 +132,11 @@ MAX_FICHAS = 8
 REF_MFCC = "Referencia cientifica: Davis e Mermelstein (1980), MFCC"
 REF_PRAAT = "Referencia cientifica: Boersma e Weenink, Praat/acustica vocal"
 REF_OPENSMILE = "Referencia cientifica: Eyben, Wollmer e Schuller (2010), openSMILE"
-REF_FACS = "Referencia cientifica: Ekman, Friesen e Hager, FACS"
+# REF_FACS saiu em 04/12/2026: a unica ficha que o citava era a DISSO., que
+# passou a "nao apurada" (sem relacao validada entre canais), e citar FACS
+# para um indice que nao se mede seria emprestar autoridade. O rotulo segue
+# no acervo de main.py (ref_facs_ekman), para as perguntas sobre AUs.
+REF_YAMAMOTO = "Referencia cientifica: Yamamoto et al. (2020), PLOS ONE, fala e gravidade da depressao"
 
 
 _BASE_DO_PACIENTE = (
@@ -329,7 +333,7 @@ CATALOGO: Tuple[Indice, ...] = (
             "que o paciente chegou, a regua e outra: HISTÓRICO."
         ),
         sinonimos=("cadencia", "cadencia da fala", "variacao de cadencia"),
-        referencias=("Yamamoto et al. (2020), PLOS ONE, fala e gravidade da depressao",),
+        referencias=(REF_YAMAMOTO,),
     ),
     Indice(
         rotulo="HISTÓRICO",
@@ -390,7 +394,7 @@ CATALOGO: Tuple[Indice, ...] = (
             "forma de contar palavras e tempo de fala."
         ),
         sinonimos=("ppm na fala", "palavras por minuto de fala", "taxa de elocucao"),
-        referencias=("Yamamoto et al. (2020), PLOS ONE, fala e gravidade da depressao",),
+        referencias=(REF_YAMAMOTO,),
     ),
     Indice(
         rotulo="DISSO.", chave="dissonance_count", marcador="facial_contradiction",

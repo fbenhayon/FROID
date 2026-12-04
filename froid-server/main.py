@@ -975,6 +975,11 @@ KNOWLEDGE_BASE = {
     "ref_phq9_kroenke": "Referencia cientifica: Kroenke, Spitzer e Williams (2001) validam o PHQ-9 como medida breve de gravidade depressiva.",
     "ref_hamilton_hamd": "Referencia cientifica: Hamilton (1960) estabelece escala clinica para depressao, incluindo sintomas somaticos, retardo e ansiedade.",
     "ref_ymrs_young": "Referencia cientifica: Young, Biggs, Ziegler e Meyer (1978) apresentam a Young Mania Rating Scale para avaliacao de severidade maniforme.",
+    # 04/12/2026: a ficha da CADENCIA e das P/MIN FALA (explica_clinico) cita
+    # Yamamoto desde 11/11/2026, mas o acervo nao tinha a fonte, e o teste de
+    # espelho de nome acusava. O texto e so o que foi conferido no artigo
+    # naquele dia (commit 1407a210), sem acrescimo.
+    "ref_yamamoto_fala": "Referencia cientifica: Yamamoto et al. (2020), PLOS ONE: em entrevista de 10 minutos (estudo japones), quanto mais grave a depressao, mais lenta a fala, com correlacao de -0,378 com a HAMD-17. E contexto de literatura, nao faixa: o paciente e comparado consigo mesmo.",
     "governanca_lgpd": "Benchmarks populacionais devem usar dados anonimizados e agregados. O FROID aplica k-anonimato minimo para reduzir risco de reidentificacao.",
 }
 
@@ -1013,6 +1018,7 @@ KNOWLEDGE_SOURCE_LABELS = {
     "ref_phq9_kroenke": "Referencia cientifica: Kroenke, Spitzer e Williams (2001), PHQ-9",
     "ref_hamilton_hamd": "Referencia cientifica: Hamilton (1960), HAM-D",
     "ref_ymrs_young": "Referencia cientifica: Young et al. (1978), YMRS",
+    "ref_yamamoto_fala": "Referencia cientifica: Yamamoto et al. (2020), PLOS ONE, fala e gravidade da depressao",
 }
 
 

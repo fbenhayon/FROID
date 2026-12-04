@@ -216,12 +216,17 @@ class ACitacaoEDoIndice(unittest.TestCase):
         2,5 quando ha dissonancia facial confirmada. Citar FACS sob uma
         pergunta sobre zona e exatamente emprestar a citacao do vizinho.
 
-        DISSO. fica com FACS: ali a medida E a contagem de dissonancias faciais.
+        DISSO. ficava com FACS enquanto a medida era a contagem de dissonancias
+        faciais. Desde que a DISSO. passou a "nao apurada" (sem relacao
+        validada entre canais; o campo fica nulo), ela tambem nao cita nada:
+        FACS sustenta a codificacao das AUs, nao uma divergencia facial-vocal
+        que o FROID nao mede. Ajustado em 04/12/2026; ate entao este teste
+        pedia a citacao e falhava com IndexError.
         """
         self.assertEqual(explica_clinico.INDICE_POR_ROTULO["ZONAS"].referencias, ())
-        self.assertIn(
-            "FACS", explica_clinico.INDICE_POR_ROTULO["DISSO."].referencias[0]
-        )
+        disso = explica_clinico.INDICE_POR_ROTULO["DISSO."]
+        self.assertEqual(disso.unidade, "nao apurada")
+        self.assertEqual(disso.referencias, ())
 
     def test_as_fontes_sao_as_mesmas_do_acervo_do_servidor(self):
         """Espelho de nome (secao 2.9): a citacao escrita com texto proprio
