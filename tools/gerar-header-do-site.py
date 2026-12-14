@@ -52,7 +52,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAIZ = os.environ.get("FROID_SITE_RAIZ") or os.path.join(REPO, "froid-site-dev")
 # 14/12/2026: FROID Sob Medida (desenvolvimento de software especializado)
 # entra como terceira pasta, so em pt-BR. Tem menu proprio nas paginas dela;
-# os menus das outras paginas nao mudam (decisao do dono, pendente).
+# nas do Psique e do NR-1 aparece como link solto (ver "soltos").
 PASTAS_DE_PRODUTO = ("psique", "nr1", "sob-medida")
 MARCA_STUB = "<!-- redirecionamento: pagina movida em 09/11/2026 -->"
 
@@ -84,7 +84,11 @@ IDIOMAS = {
         ]),
         # "Explorar" (menu.html) saiu do header em 11/11/2026, pedido do dono: "desabilite
         # o botao explorar", nos dois sites. A pagina continua no rodape ("Mapa do site").
-        "soltos": [("Contato", "sobre-contato.html")],
+        # 14/12/2026, pedido do dono: a Sob Medida entra na navegacao das
+        # paginas pt-BR do Psique e do NR-1 como link solto (o script.js lhe da
+        # o submenu de secoes do NAV_SECOES). Onde ele fica de fora, e por que,
+        # esta em montar().
+        "soltos": [("Sob Medida", "sob-medida/index.html"), ("Contato", "sobre-contato.html")],
     },
     "en": {
         "psique": ('FROID Psique', "psique/index.html", [
@@ -334,6 +338,14 @@ def montar(idioma, pagina):
         rot, alvo, filhos = cfg["tecnico"]
         out.append(bloco_menu(rot, alvo, filhos, idioma, pagina))
     for rotulo, alvo in cfg["soltos"]:
+        # Link solto de produto (Sob Medida): fora das paginas do proprio
+        # produto, que ja tem o menu de familia, e fora das paginas comuns.
+        # Medido em 14/12/2026 com tools/checar-telas-do-site.mjs: nas paginas
+        # comuns (dois menus de produto, duas trocas e duas chamadas) o header
+        # ja quebrava em 1280px, e com este link passava a quebrar tambem em
+        # 1366px. Ali a Sob Medida fica no rodape e no mapa do site.
+        if produto_de(alvo) and produto_de(pagina) in (None, produto_de(alvo)):
+            continue
         cls = ' class="ativo"' if alvo == pagina else ""
         out.append('        <a%s href="%s">%s</a>' % (cls, rel(pagina, alvo), rotulo))
     out.append("      </span>")
