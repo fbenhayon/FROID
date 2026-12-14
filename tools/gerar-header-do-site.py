@@ -374,12 +374,12 @@ def bloco_acoes(idioma, pagina):
                escapar(txt["ir_para"] % nome), ICONE_TROCA, nome.replace("FROID ", "", 1)))
     for chamada in chamadas:
         longo, curto = txt[chamada]
-        # O formulario de contato so tem os assuntos psique e nr1 (validados no
-        # servidor); a Sob Medida leva ao canal de contato, sem assunto proprio.
+        # Cada produto tem ancora propria em sobre-contato.html (#nr1,
+        # #sob-medida), e o assunto escolhido vai no texto da mensagem.
         if chamada == "psique":
             href = CADASTRO
         elif chamada == "sob-medida":
-            href = rel(pagina, "sobre-contato.html") + "#canal-de-contato"
+            href = rel(pagina, "sobre-contato.html") + "#sob-medida"
         else:
             href = rel(pagina, "sobre-contato.html") + "#nr1"
         classe = "btn-solid" if len(chamadas) == 1 or chamada == "psique" else "btn-ghost"
