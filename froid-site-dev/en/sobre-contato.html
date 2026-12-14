@@ -243,6 +243,21 @@
 </form>
 <p><a href="privacidade.html">Consult the policies</a></p>
 </article>
+<article class="card" id="sob-medida">
+<h3>FROID Tailor-Made</h3>
+<p>Describe the operational problem and the systems involved. The team replies with a diagnosis proposal.</p>
+<form id="form-contato-sob-medida" class="form-contato" method="post" action="/api/contato" data-origem="sobre-contato-sob-medida" onsubmit="return enviarContato(event)">
+<div class="linha">
+<div><label for="sob-medida-nome">Name</label><input type="text" id="sob-medida-nome" name="nome" required minlength="2" maxlength="120" autocomplete="name" /></div>
+<div><label for="sob-medida-email">Email</label><input type="email" id="sob-medida-email" name="email" required maxlength="180" autocomplete="email" /></div>
+</div>
+<label for="sob-medida-mensagem">Operational problem and systems involved</label>
+<textarea id="sob-medida-mensagem" name="mensagem" required minlength="10" maxlength="4000" placeholder="Operational problem and systems involved"></textarea>
+<p style="margin:14px 0 0;"><button class="btn btn-solid" type="submit">Request a diagnosis</button></p>
+<p class="form-status" role="status" aria-live="polite"></p>
+</form>
+<p><a href="sob-medida/index.html">Learn about FROID Tailor-Made</a></p>
+</article>
 </div>
   </div>
 </section>
@@ -293,6 +308,7 @@
         <ul>
           <li><a href="menu.html">Site map</a></li>
           <li><a href="sobre-contato.html">About and contact</a></li>
+          <li><a href="sob-medida/index.html">FROID Tailor-Made</a></li>
           <li><a href="privacidade.html">Privacy</a></li>
 
           <li><a href="https://www.froid.com.br/app/#/login">Sign in to FROID</a></li>

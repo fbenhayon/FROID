@@ -51,7 +51,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # muda a pasta, para quando o site novo for promovido.
 RAIZ = os.environ.get("FROID_SITE_RAIZ") or os.path.join(REPO, "froid-site-dev")
 # 14/12/2026: FROID Sob Medida (desenvolvimento de software especializado)
-# entra como terceira pasta, so em pt-BR. Tem menu proprio nas paginas dela;
+# entra como terceira pasta, nos quatro idiomas. Tem menu proprio nas paginas dela;
 # nas do Psique e do NR-1 aparece como link solto (ver "soltos").
 PASTAS_DE_PRODUTO = ("psique", "nr1", "sob-medida")
 MARCA_STUB = "<!-- redirecionamento: pagina movida em 09/11/2026 -->"
@@ -72,7 +72,6 @@ IDIOMAS = {
             ("Cadeia de Comando", "nr1/contratacao-nr1.html"),
             ("FROID ISO 45001", "nr1/iso-45001.html"),
         ]),
-        # So em pt-BR: en/fr/es nao tem a pasta sob-medida/.
         "sob-medida": ("FROID Sob Medida", "sob-medida/index.html", [
             ("Visão geral", "sob-medida/index.html"),
             ("Proposta de execução", "sob-medida/proposta.html"),
@@ -102,12 +101,16 @@ IDIOMAS = {
             ('Chain of Command', 'nr1/contratacao-nr1.html'),
             ('FROID ISO 45001', 'nr1/iso-45001.html'),
         ]),
+        "sob-medida": ('FROID Tailor-Made', "sob-medida/index.html", [
+            ('Overview', "sob-medida/index.html"),
+            ('Execution proposal', "sob-medida/proposta.html"),
+        ]),
         "tecnico": ('Science &amp; Technology', "psique/tecnologia.html", [
             ('Technology', 'psique/tecnologia.html'),
             ('Facial maps', 'psique/mapas-faciais.html'),
             ('Science', 'psique/ciencia.html'),
         ]),
-        "soltos": [('Contact', 'sobre-contato.html')],
+        "soltos": [('Tailor-Made', 'sob-medida/index.html'), ('Contact', 'sobre-contato.html')],
     },
     "es": {
         "psique": ('FROID Psique', "psique/index.html", [
@@ -121,12 +124,16 @@ IDIOMAS = {
             ('Cadena de mando', 'nr1/contratacao-nr1.html'),
             ('FROID ISO 45001', 'nr1/iso-45001.html'),
         ]),
+        "sob-medida": ('FROID A Medida', "sob-medida/index.html", [
+            ('Visión general', "sob-medida/index.html"),
+            ('Propuesta de ejecución', "sob-medida/proposta.html"),
+        ]),
         "tecnico": ('Ciencia y Tecnología', "psique/tecnologia.html", [
             ('Tecnología', 'psique/tecnologia.html'),
             ('Mapas del rostro', 'psique/mapas-faciais.html'),
             ('Ciencia', 'psique/ciencia.html'),
         ]),
-        "soltos": [('Contacto', 'sobre-contato.html')],
+        "soltos": [('A Medida', 'sob-medida/index.html'), ('Contacto', 'sobre-contato.html')],
     },
     "fr": {
         "psique": ('FROID Psique', "psique/index.html", [
@@ -140,12 +147,16 @@ IDIOMAS = {
             ('Chaîne de commandement', 'nr1/contratacao-nr1.html'),
             ('FROID ISO 45001', 'nr1/iso-45001.html'),
         ]),
+        "sob-medida": ('FROID Sur Mesure', "sob-medida/index.html", [
+            ("Vue d'ensemble", "sob-medida/index.html"),
+            ("Proposition d'exécution", "sob-medida/proposta.html"),
+        ]),
         "tecnico": ('Science et Technologie', "psique/tecnologia.html", [
             ('Technologie', 'psique/tecnologia.html'),
             ('Cartes du visage', 'psique/mapas-faciais.html'),
             ('Science', 'psique/ciencia.html'),
         ]),
-        "soltos": [('Contact', 'sobre-contato.html')],
+        "soltos": [('Sur Mesure', 'sob-medida/index.html'), ('Contact', 'sobre-contato.html')],
     },
 }
 
@@ -165,16 +176,19 @@ ACOES = {
         "ir_para": "Go to %s",
         "psique": ("Sign up and start your free trial", "Free trial"),
         "nr1": ("Contact us", "Contact"),
+        "sob-medida": ('Request a diagnosis', 'Contact'),
     },
     "fr": {
         "ir_para": "Aller à %s",
         "psique": ("Inscrivez-vous et commencez l'essai gratuit", "Essai gratuit"),
         "nr1": ("Contactez-nous", "Contact"),
+        "sob-medida": ('Demander un diagnostic', 'Contact'),
     },
     "es": {
         "ir_para": "Ir a %s",
         "psique": ("Regístrese y empiece la prueba gratuita", "Prueba gratuita"),
         "nr1": ("Contáctenos", "Contacto"),
+        "sob-medida": ('Solicitar diagnóstico', 'Contacto'),
     },
 }
 CADASTRO = "https://www.froid.com.br/cadastro"
@@ -321,7 +335,7 @@ def familias_da_pagina(cfg, pagina):
 
 
 def familias_com_menu(cfg):
-    """Todos os grupos com menu daquele idioma (Sob Medida so existe em pt-BR)."""
+    """Todos os grupos com menu daquele idioma."""
     return [cfg[k] for k in ("psique", "nr1", "sob-medida", "tecnico") if k in cfg]
 
 

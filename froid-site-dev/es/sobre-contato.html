@@ -242,6 +242,21 @@
 </form>
 <p><a href="privacidade.html">Consultar las políticas</a></p>
 </article>
+<article class="card" id="sob-medida">
+<h3>FROID A Medida</h3>
+<p>Describa el problema operativo y los sistemas involucrados. El equipo responde con una propuesta de diagnóstico.</p>
+<form id="form-contato-sob-medida" class="form-contato" method="post" action="/api/contato" data-origem="sobre-contato-sob-medida" onsubmit="return enviarContato(event)">
+<div class="linha">
+<div><label for="sob-medida-nome">Nombre</label><input type="text" id="sob-medida-nome" name="nome" required minlength="2" maxlength="120" autocomplete="name" /></div>
+<div><label for="sob-medida-email">Correo electrónico</label><input type="email" id="sob-medida-email" name="email" required maxlength="180" autocomplete="email" /></div>
+</div>
+<label for="sob-medida-mensagem">Problema operativo y sistemas involucrados</label>
+<textarea id="sob-medida-mensagem" name="mensagem" required minlength="10" maxlength="4000" placeholder="Problema operativo y sistemas involucrados"></textarea>
+<p style="margin:14px 0 0;"><button class="btn btn-solid" type="submit">Solicitar diagnóstico</button></p>
+<p class="form-status" role="status" aria-live="polite"></p>
+</form>
+<p><a href="sob-medida/index.html">Conocer FROID A Medida</a></p>
+</article>
 </div>
   </div>
 </section>
@@ -292,6 +307,7 @@
         <ul>
           <li><a href="menu.html">Mapa del sitio</a></li>
           <li><a href="sobre-contato.html">Acerca de y contacto</a></li>
+          <li><a href="sob-medida/index.html">FROID A Medida</a></li>
           <li><a href="privacidade.html">Privacidad</a></li>
 
           <li><a href="https://www.froid.com.br/app/#/login">Entrar en FROID</a></li>
