@@ -91,6 +91,12 @@ footer.site-footer li a { display:inline-block; padding-block:5px; }
   .nav-actions:has(.nav-troca-compacta) .btn { padding:8px 11px; }
   .nav-troca-compacta { padding:5px 8px; }
 }
+/* Pagina comum: a troca repete o menu do produto que ja esta no header.
+   No desktop ela sai, para o header caber numa linha; ate 860px o menu fica
+   recolhido e a troca volta a ser o atalho para os produtos. */
+@media(min-width:861px) {
+  .nav-actions .nav-troca-no-menu { display:none; }
+}
 @media(max-width:1180px) {
   .nav-actions { flex-wrap:wrap; justify-content:center; max-width:100%; }
 }

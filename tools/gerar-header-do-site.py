@@ -375,12 +375,20 @@ def bloco_acoes(idioma, pagina):
     # Sob Medida leva aos dois produtos e chama para o proprio contato.
     trocas = {"psique": ["nr1"], "nr1": ["psique"]}.get(produto, ["psique", "nr1"])
     chamadas = [produto] if produto else ["psique", "nr1"]
+    familias, _ = familias_da_pagina(cfg, pagina)
     linhas = ["      <!-- produto e chamada: gerado por tools/gerar-header-do-site.py -->"]
     for destino in trocas:
         nome = NOME_PRODUTO[destino]
         # Com as duas trocas (pagina comum) o "FROID " some na tela, para o
         # header caber numa linha; o aria-label continua com o nome inteiro.
         compacta = " nav-troca-compacta" if len(trocas) > 1 else ""
+        # Troca para um produto cujo menu ja esta neste header (pagina comum)
+        # repete o menu: refinement.css a esconde no desktop e a mantem no
+        # celular, onde o menu fica recolhido. Sem ela, em 14/12/2026, o
+        # header das paginas comuns quebrava em 2 linhas em 1280px (e em
+        # 1366px em fr/es), medido com tools/checar-telas-do-site.mjs.
+        if cfg[destino] in familias:
+            compacta += " nav-troca-no-menu"
         linhas.append(
             '      <a class="nav-troca-produto nav-troca-%s%s" href="%s" aria-label="%s">%s'
             '<span><span class="nav-troca-marca">FROID </span>%s</span></a>'
