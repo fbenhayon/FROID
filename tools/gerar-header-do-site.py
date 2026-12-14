@@ -50,7 +50,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # nele o menu e o botao das 10 habilidades do site novo. FROID_SITE_RAIZ
 # muda a pasta, para quando o site novo for promovido.
 RAIZ = os.environ.get("FROID_SITE_RAIZ") or os.path.join(REPO, "froid-site-dev")
-PASTAS_DE_PRODUTO = ("psique", "nr1")
+# 14/12/2026: FROID Sob Medida (desenvolvimento de software especializado)
+# entra como terceira pasta, so em pt-BR. Tem menu proprio nas paginas dela;
+# os menus das outras paginas nao mudam (decisao do dono, pendente).
+PASTAS_DE_PRODUTO = ("psique", "nr1", "sob-medida")
 MARCA_STUB = "<!-- redirecionamento: pagina movida em 09/11/2026 -->"
 
 IDIOMAS = {
@@ -68,6 +71,11 @@ IDIOMAS = {
             ("Apresentação NR-1", "nr1/apresentacao-nr1.html"),
             ("Cadeia de Comando", "nr1/contratacao-nr1.html"),
             ("FROID ISO 45001", "nr1/iso-45001.html"),
+        ]),
+        # So em pt-BR: en/fr/es nao tem a pasta sob-medida/.
+        "sob-medida": ("FROID Sob Medida", "sob-medida/index.html", [
+            ("Visão geral", "sob-medida/index.html"),
+            ("Proposta de execução", "sob-medida/proposta.html"),
         ]),
         "tecnico": ("Ciência e Tecnologia", "psique/tecnologia.html", [
             ("Tecnologia", "psique/tecnologia.html"),
@@ -147,6 +155,7 @@ ACOES = {
         "ir_para": "Ir para o %s",
         "psique": ("Cadastre-se e comece o teste grátis", "Teste grátis"),
         "nr1": ("Entre em contato", "Contato"),
+        "sob-medida": ("Solicitar diagnóstico", "Contato"),
     },
     "en": {
         "ir_para": "Go to %s",
@@ -302,7 +311,14 @@ def familias_da_pagina(cfg, pagina):
         return [cfg["psique"]], True
     if produto == "nr1":
         return [cfg["nr1"]], False
+    if produto == "sob-medida":
+        return [cfg["sob-medida"]], False
     return [cfg["psique"], cfg["nr1"]], True
+
+
+def familias_com_menu(cfg):
+    """Todos os grupos com menu daquele idioma (Sob Medida so existe em pt-BR)."""
+    return [cfg[k] for k in ("psique", "nr1", "sob-medida", "tecnico") if k in cfg]
 
 
 def montar(idioma, pagina):
@@ -330,6 +346,7 @@ def bloco_acoes(idioma, pagina):
     txt = ACOES[idioma]
     cfg = IDIOMAS[idioma]
     produto = produto_de(pagina)
+    # Sob Medida leva aos dois produtos e chama para o proprio contato.
     trocas = {"psique": ["nr1"], "nr1": ["psique"]}.get(produto, ["psique", "nr1"])
     chamadas = [produto] if produto else ["psique", "nr1"]
     linhas = ["      <!-- produto e chamada: gerado por tools/gerar-header-do-site.py -->"]
@@ -345,7 +362,14 @@ def bloco_acoes(idioma, pagina):
                escapar(txt["ir_para"] % nome), ICONE_TROCA, nome.replace("FROID ", "", 1)))
     for chamada in chamadas:
         longo, curto = txt[chamada]
-        href = CADASTRO if chamada == "psique" else rel(pagina, "sobre-contato.html") + "#nr1"
+        # O formulario de contato so tem os assuntos psique e nr1 (validados no
+        # servidor); a Sob Medida leva ao canal de contato, sem assunto proprio.
+        if chamada == "psique":
+            href = CADASTRO
+        elif chamada == "sob-medida":
+            href = rel(pagina, "sobre-contato.html") + "#canal-de-contato"
+        else:
+            href = rel(pagina, "sobre-contato.html") + "#nr1"
         classe = "btn-solid" if len(chamadas) == 1 or chamada == "psique" else "btn-ghost"
         # Pagina comum leva as duas chamadas e as duas trocas: com o rotulo
         # longo o header passava da largura em 1280px (medido com
@@ -547,7 +571,7 @@ def main():
     perdidas = []
     for idioma in IDIOMAS:
         cfg = IDIOMAS[idioma]
-        for _rot, _h, filhos in (cfg["psique"], cfg["nr1"], cfg["tecnico"]):
+        for _rot, _h, filhos in familias_com_menu(cfg):
             for _r, alvo in filhos:
                 caminho = caminho_local(idioma, alvo)
                 if not os.path.exists(caminho):
@@ -569,7 +593,7 @@ def main():
     ausentes = []
     for idioma in IDIOMAS:
         cfg = IDIOMAS[idioma]
-        for _rot, h, filhos in (cfg["psique"], cfg["nr1"], cfg["tecnico"]):
+        for _rot, h, filhos in familias_com_menu(cfg):
             for alvo in [h] + [a for _r, a in filhos] + [a for _r, a in cfg["soltos"]]:
                 if not existe(idioma, alvo):
                     ausentes.append("%s/%s" % (idioma or "pt", alvo))
@@ -584,7 +608,7 @@ def main():
     print("secoes por coluna, por idioma:")
     for idioma in IDIOMAS:
         cfg = IDIOMAS[idioma]
-        for rotulo, _h, filhos in (cfg["psique"], cfg["nr1"], cfg["tecnico"]):
+        for rotulo, _h, filhos in familias_com_menu(cfg):
             alturas = [1 + len(secoes_da_pagina(idioma, h)) for _r, h in filhos]
             print("  %-3s %-22s colunas=%d  altura maxima=%2d linhas  %s"
                   % (idioma or "pt", TAG.sub("", rotulo)[:22], len(filhos),

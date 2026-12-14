@@ -164,6 +164,20 @@ var NAV_SECOES = {
     ["registro", "Consistência que chega à tela e ao relatório"],
     ["arquitetura-com-responsabilidades-distintas", "Arquitetura com responsabilidades distintas"],
     ["na-tela", "As medidas, na tela"]
+  ],
+  "sob-medida/index.html": [
+    ["segmentos", "Sistemas já realizados"],
+    ["o-que-entregamos", "O que entregamos"],
+    ["como-trabalhamos", "Como trabalhamos"],
+    ["nr1", "Associado ao NR-1/ISO 45003"],
+    ["contato", "Tem uma necessidade definida?"]
+  ],
+  "sob-medida/proposta.html": [
+    ["escopo", "Escopo dos trabalhos"],
+    ["etapas", "Etapas de execução"],
+    ["modelos", "Modelos de contratação"],
+    ["condicoes", "Condições gerais"],
+    ["aceite", "Próximos passos"]
   ]
 };
 
