@@ -168,6 +168,8 @@ var NAV_SECOES = {
   "sob-medida/index.html": [
     ["segmentos", "Sistemas já realizados"],
     ["o-que-entregamos", "O que entregamos"],
+    ["agentes", "Agentes de IA"],
+    ["conteudo-marketing", "Marketing e redes sociais"],
     ["como-trabalhamos", "Como trabalhamos"],
     ["nr1", "Associado ao NR-1/ISO 45003"],
     ["contato", "Tem uma necessidade definida?"]
