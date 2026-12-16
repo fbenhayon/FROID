@@ -35,7 +35,7 @@
 export const ENTRADAS_DIRETAS: Record<string, string> = {
   "/login": "/login",
   "/entrar": "/login",
-  "/cadastro": "/access/register",
+  "/cadastro": "/cadastro",
   "/access/register": "/access/register",
   "/privacidade": "/privacidade",
   "/politica-de-privacidade": "/privacidade",
@@ -47,7 +47,7 @@ export const ENTRADAS_DIRETAS: Record<string, string> = {
   "/avaliacao": "/avaliacao",
   "/app/login": "/login",
   "/app/entrar": "/login",
-  "/app/cadastro": "/access/register",
+  "/app/cadastro": "/cadastro",
   "/app/paciente": "/paciente",
   "/app/paciente/login": "/paciente",
   "/app/paciente/portal": "/paciente",

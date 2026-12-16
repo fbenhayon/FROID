@@ -62,6 +62,43 @@ describe("o token sobrevive à entrada direta", () => {
   });
 });
 
+describe("Cadastrar no FROID abre em Criar acesso", () => {
+  // 16/12/2026: /cadastro caía em /access/register, que mostra a aba "Entrar"
+  // a quem não tem sessão. Quem clicava em cadastrar via um login.
+  const rota = (caminho: string) => {
+    const inicio = APP.indexOf(`path="${caminho}"`);
+    expect(inicio).toBeGreaterThan(-1);
+    return APP.slice(inicio, APP.indexOf("<Route", inicio));
+  };
+
+  it("leva /cadastro para a rota própria, com a query", () => {
+    expect(alvoDaEntradaDireta("/cadastro", "?utm_source=x", "")).toBe(
+      "/app/#/cadastro?utm_source=x",
+    );
+    expect(alvoDaEntradaDireta("/app/cadastro", "", "")).toBe("/app/#/cadastro");
+  });
+
+  it("a rota abre na aba de cadastro e manda quem já entrou para a ficha", () => {
+    expect(rota("/cadastro")).toContain('initialMode="criar"');
+    expect(rota("/cadastro")).toContain('<Navigate to="/access/register" replace />');
+  });
+
+  it("voltar para a ficha sem sessão continua pedindo para ENTRAR", () => {
+    // Retorno de pagamento e sessão perdida: essa pessoa já tem conta.
+    expect(alvoDaEntradaDireta("/access/register", "?x=1", "")).toBe(
+      "/app/#/access/register?x=1",
+    );
+    expect(rota("/access/register")).not.toContain('initialMode="criar"');
+  });
+
+  it("as telas de acesso esperam a sessão ser conferida", () => {
+    // Sem isto quem já está logado vê o login piscar e conta como visita.
+    for (const caminho of ["/login", "/registrar", "/cadastro"]) {
+      expect(rota(caminho)).toContain("element={acessoElement(");
+    }
+  });
+});
+
 describe("a reescrita roda antes de o roteador existir", () => {
   /**
    * Este bloco é o defeito de 26/08/2026, e é o único que o impede de voltar.

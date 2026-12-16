@@ -19,17 +19,10 @@ const TELAS: Record<TelaDeAcesso, { url: string; title: string }> = {
   cadastro: { url: "/app/cadastro", title: "FROID | Cadastro" },
 };
 
-/**
- * Em que tela a pessoa chegou.
- *
- * /cadastro e /login mostram a MESMA LoginPage a quem não entrou, então o
- * componente sozinho não sabe por qual dos dois links ela veio: quem diz é a
- * rota. Sem isto, todo clique em "Cadastrar no FROID" contaria como login.
- */
-export function telaDeAcesso(hash: string, modo: "entrar" | "criar"): TelaDeAcesso {
-  return modo === "criar" || /^#\/access\/register(?:[/?]|$)/.test(hash)
-    ? "cadastro"
-    : "login";
+/** Login e cadastro são a MESMA LoginPage; o que os separa é a aba em que ela
+ *  abre. /cadastro abre em "criar"; sessão perdida no meio da ficha, em "entrar". */
+export function telaDeAcesso(modo: "entrar" | "criar"): TelaDeAcesso {
+  return modo === "criar" ? "cadastro" : "login";
 }
 
 function enviar(tela: TelaDeAcesso, evento?: EventoDeAcesso): void {

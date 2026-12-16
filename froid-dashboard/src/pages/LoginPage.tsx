@@ -96,7 +96,7 @@ export const LoginPage: React.FC<Props> = ({
 
   // Uma contagem por abertura da tela; trocar de aba é evento, não outra visita.
   useEffect(() => {
-    medirTelaDeAcesso(telaDeAcesso(window.location.hash, initialMode));
+    medirTelaDeAcesso(telaDeAcesso(initialMode));
   }, [initialMode]);
 
   const completeLogin = async (
@@ -191,6 +191,9 @@ export const LoginPage: React.FC<Props> = ({
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         setRegistrationEnabled(Boolean(data?.registration_enabled));
+        // Cadastro desligado no servidor: não deixar aberto um formulário que
+        // será recusado. Falha de rede (data nulo) não é essa resposta.
+        if (data && !data.registration_enabled) setMode("entrar");
         if (data?.password_min_length) setSenhaMinima(Number(data.password_min_length));
       })
       .catch(() => undefined);
@@ -312,7 +315,7 @@ export const LoginPage: React.FC<Props> = ({
           </div>
         )}
 
-        {registrationEnabled && (
+        {(registrationEnabled || criando) && (
           <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-950/60 p-1">
             {(["entrar", "criar"] as AccessMode[]).map((opcao) => (
               <button

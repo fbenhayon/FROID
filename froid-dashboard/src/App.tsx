@@ -229,14 +229,20 @@ function App() {
     window.location.hash = "#/login";
   };
 
+  const carregandoAcesso = (
+    <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm font-semibold text-slate-300">
+      Carregando acesso FROID...
+    </div>
+  );
+
+  // As telas de acesso também esperam a sessão ser conferida. Sem isso, quem já
+  // estava logado via o login piscar antes de ir para o painel — e contava como
+  // visita à tela de login nas estatísticas (16/12/2026).
+  const acessoElement = (element: ReactNode) =>
+    checkingSession ? carregandoAcesso : element;
+
   const protectedElement = (element: ReactNode) => {
-    if (checkingSession) {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm font-semibold text-slate-300">
-          Carregando acesso FROID...
-        </div>
-      );
-    }
+    if (checkingSession) return carregandoAcesso;
     if (!isAuthenticated) {
       // Para onde voltar depois de entrar.
       //
@@ -371,13 +377,13 @@ function App() {
         <Route path="/froid/profissionais" element={<FroidProfessionalsPage />} />
         <Route
           path="/login"
-          element={
+          element={acessoElement(
             isAuthenticated ? (
               <Navigate to={defaultAuthenticatedPath(user, productChoice)} replace />
             ) : (
               <LoginPage onLogin={setUser} afterLoginPath={HOME_CLINICO} />
-            )
-          }
+            ),
+          )}
         />
         {/* Acesso de quem não tem conta Google. Público de propósito: são
             exatamente as telas de quem ainda não tem sessão para proteger. A
@@ -390,13 +396,29 @@ function App() {
             página separada de onde teria que voltar para entrar. */}
         <Route
           path="/registrar"
-          element={
+          element={acessoElement(
             isAuthenticated ? (
               <Navigate to={defaultAuthenticatedPath(user, productChoice)} replace />
             ) : (
               <LoginPage onLogin={setUser} afterLoginPath={HOME_CLINICO} initialMode="criar" />
-            )
-          }
+            ),
+          )}
+        />
+        {/* "Cadastrar no FROID", do site (16/12/2026, pedido do dono): abre na
+            aba "Criar acesso". Ia direto para /access/register, que mostra a
+            aba "Entrar" a quem não tem sessão — certo para quem volta de um
+            pagamento ou perdeu a sessão no meio da ficha, e errado para quem
+            acabou de clicar em cadastrar. Quem já está logado segue para a
+            ficha, como antes. */}
+        <Route
+          path="/cadastro"
+          element={acessoElement(
+            isAuthenticated ? (
+              <Navigate to="/access/register" replace />
+            ) : (
+              <LoginPage onLogin={setUser} afterLoginPath={HOME_CLINICO} initialMode="criar" />
+            ),
+          )}
         />
         <Route path="/verificar-email" element={<VerifyEmailPage onLogin={setUser} />} />
         <Route path="/recuperar-senha" element={<PasswordResetPage onLogin={setUser} />} />

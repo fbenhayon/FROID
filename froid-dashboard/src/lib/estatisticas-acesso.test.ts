@@ -33,11 +33,8 @@ afterEach(() => {
 
 describe("em que tela a pessoa chegou", () => {
   it("separa o cadastro do login, que são o mesmo componente", () => {
-    expect(telaDeAcesso("#/login", "entrar")).toBe("login");
-    expect(telaDeAcesso("#/access/register", "entrar")).toBe("cadastro");
-    expect(telaDeAcesso("#/access/register?x=1", "entrar")).toBe("cadastro");
-    expect(telaDeAcesso("#/registrar", "criar")).toBe("cadastro");
-    expect(telaDeAcesso("#/pacientes/123", "entrar")).toBe("login");
+    expect(telaDeAcesso("entrar")).toBe("login");
+    expect(telaDeAcesso("criar")).toBe("cadastro");
   });
 });
 
