@@ -190,15 +190,15 @@ class OCadastroDasFuncoes(unittest.TestCase):
         self.assertIn('if not situacao["convidavel"]:', rota)
         self.assertIn("status_code=409, detail=situacao[\"motivo\"]", rota)
 
-    def test_o_adicional_so_entra_com_a_marcacao_e_e_recalculado(self):
+    def test_a_leitura_nao_altera_o_valor_aceito(self):
+        """Decisão do dono, 16/12/2026: incluída na mensalidade."""
         aceite = MAIN[MAIN.index("async def nr1_pricing_acceptance("):]
         aceite = aceite[: aceite.index("@app.post")]
-        self.assertIn('if body.get("leitura_governanca") is True:', aceite)
-        self.assertIn('calculo = {**calculo, "leituraGovernanca": resumo["adicional"]}', aceite)
+        self.assertNotIn("governanca", aceite.lower())
         resumo = MAIN[MAIN.index("def _nr1_leitura_governanca_resumo("):]
         resumo = resumo[: resumo.index("@app.get")]
-        self.assertIn("pricing_nr1.adicional_leitura_governanca(", resumo)
-        self.assertIn("if disponivel and elegiveis and calculo:", resumo)
+        self.assertNotIn("pricing_nr1", resumo)
+        self.assertIn('"grupos_lidos": len(elegiveis) if disponivel else 0', resumo)
 
     def test_endpoint_aceita_o_estabelecimento_e_recusa_id_malformado(self):
         trecho = MAIN[MAIN.index("async def list_nr1_inventory("):]

@@ -181,7 +181,7 @@ def leia_primeiro(wb: Workbook) -> None:
             "una-as (“Liderança executiva e regional”) ou registre a avaliação delas pela AEP — "
             "observação da atividade e diálogo com os trabalhadores.",
             "• A Leitura de Governança é oferecida a empresas com o número de estabelecimentos da "
-            "célula C38 ou mais, e é um serviço adicional. A avaliação por estabelecimento e setor "
+            "célula C38 ou mais, incluída na mensalidade. A avaliação por estabelecimento e setor "
             "atende à NR-1 sozinha.",
         ]),
         ("PRESTADORES, COMISSIONADOS E MEI (NR-1, subitem 1.5.8)", [

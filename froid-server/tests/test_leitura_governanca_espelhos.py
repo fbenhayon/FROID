@@ -1,13 +1,13 @@
-"""Leitura de Governança: quem pode contratar e quanto custa, numa fonte só.
+"""Leitura de Governança: quem pode usar, numa fonte só, e sem preço próprio.
 
 Regra 2.7: o número tem uma fonte. Os limites (estabelecimentos, pessoas na
-mesma função) vivem em leitura_governanca.py; o percentual do adicional, em
-pricing_nr1.py (decisão do dono, 27/11/2026: 30% para quem optar pela
-avaliação horizontal; 01/12/2026: escalonado pelo número de grupos, mais uma
-implantação). Proposta, modelo do canal e kit são cópias, e este
-arquivo as confere. O site, desde 30/11/2026, diz só que existe um adicional,
-sem o percentual — e o glob alcança a próxima página que mencionar o adicional
-sem ninguém precisar lembrar.
+mesma função) vivem em leitura_governanca.py; proposta, modelo do canal, kit e
+site são cópias, e este arquivo as confere.
+
+Decisão do dono, 16/12/2026: a avaliação horizontal está incluída na
+mensalidade. O adicional que existiu de 27/11 a 16/12/2026 não volta por
+nenhuma cópia; só as propostas emitidas naquele período continuam mostrando o
+que propuseram.
 """
 
 import re
@@ -28,10 +28,9 @@ import proposta_nr1  # noqa: E402
 SITE = REPO / "froid-site-dev"
 NOMES = ("Leitura de Governança", "Governance Reading", "Lectura de Gobernanza",
          "Lecture de Gouvernance")
-PERCENTUAIS = {p for _de, p in pricing_nr1.ESCALONAMENTO_LEITURA_GOVERNANCA}
 
 
-def paginas_que_citam_o_adicional():
+def paginas_que_citam_a_leitura():
     for pagina in sorted(SITE.rglob("*.html")):
         texto = pagina.read_text(encoding="utf-8")
         if any(nome in texto for nome in NOMES):
@@ -44,22 +43,23 @@ class OSiteCopiaAsFontes(unittest.TestCase):
             with self.subTest(idioma=idioma or "pt"):
                 texto = (SITE / f"{idioma}nr1/apresentacao-nr1.html").read_text(encoding="utf-8")
                 self.assertIn('id="leitura-de-governanca"', texto)
-                self.assertIn('id="adicional-leitura-de-governanca"', texto)
+                self.assertIn('id="preco-leitura-de-governanca"', texto)
 
-    def test_o_site_diz_que_ha_adicional_e_nao_publica_o_percentual(self):
-        """Decisão do dono, 30/11/2026: o site diz somente que existe um
-        adicional para quem optar por essa avaliação. O percentual fica na
-        proposta personalizada (pricing_nr1), que é onde o valor é calculado."""
-        avisos = ("valor adicional", "additional fee", "montant supplémentaire")
-        paginas = list(paginas_que_citam_o_adicional())
+    def test_o_site_diz_que_esta_incluida_e_nao_anuncia_adicional(self):
+        incluida = ("sem custo adicional", "no extra cost", "sin costo adicional",
+                    "sans coût supplémentaire")
+        cobranca = ("valor adicional", "additional fee", "add-on", "montant supplémentaire")
+        paginas = list(paginas_que_citam_a_leitura())
         self.assertGreaterEqual(len(paginas), 5)
         for pagina, texto in paginas:
             with self.subTest(pagina=str(pagina.relative_to(SITE))):
                 self.assertEqual(re.findall(r"\d+\s?%", texto), [])
-                self.assertTrue(any(aviso in texto for aviso in avisos))
+                self.assertTrue(any(frase in texto for frase in incluida))
+                for frase in cobranca:
+                    self.assertNotIn(frase, texto)
 
     def test_os_limites_sao_os_do_modulo(self):
-        for pagina, texto in paginas_que_citam_o_adicional():
+        for pagina, texto in paginas_que_citam_a_leitura():
             if 'id="leitura-de-governanca"' not in texto and "precos-nr1" not in pagina.name:
                 continue
             with self.subTest(pagina=str(pagina.relative_to(SITE))):
@@ -71,8 +71,9 @@ class OSiteCopiaAsFontes(unittest.TestCase):
             encoding="utf-8")
         trecho = modelo[modelo.index("Leitura de Governança"):]
         trecho = trecho[: trecho.index("## 7.")]
-        self.assertEqual({int(n) for n in re.findall(r"(\d+)%", trecho)}, PERCENTUAIS)
+        self.assertEqual(re.findall(r"\d+\s?%", trecho), [])
         corrido = re.sub(r"\s+", " ", trecho)
+        self.assertIn("sem custo adicional e sem taxa de implantação", corrido)
         self.assertIn(f"{leitura_governanca.ESTABELECIMENTOS_MINIMOS} ou mais estabelecimentos", corrido)
         self.assertIn(f"ao menos {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas", corrido)
 
@@ -81,7 +82,7 @@ class OSiteCopiaAsFontes(unittest.TestCase):
         26/11/2026 e ainda não foi construída: o inventário mostra a média de
         todo grupo, inclusive dos gerentes. Prometê-la seria rótulo que não
         entrega. Quando existir, este teste vira o contrário."""
-        for pagina, texto in paginas_que_citam_o_adicional():
+        for pagina, texto in paginas_que_citam_a_leitura():
             with self.subTest(pagina=str(pagina.relative_to(SITE))):
                 for promessa in ("sem média", "no average", "sin promedio", "sans moyenne"):
                     self.assertNotIn(promessa, texto)
@@ -92,7 +93,7 @@ class OSiteCopiaAsFontes(unittest.TestCase):
         promessas = ("corporativa, regional ou local", "corporate, regional or local",
                      "corporativa, regional o local", "corporative, régionale ou locale",
                      "nível de decisão")
-        textos = [(str(p.relative_to(SITE)), t) for p, t in paginas_que_citam_o_adicional()]
+        textos = [(str(p.relative_to(SITE)), t) for p, t in paginas_que_citam_a_leitura()]
         textos.append(("proposta_nr1.py",
                        (SERVER_DIR / "proposta_nr1.py").read_text(encoding="utf-8")))
         for nome, texto in textos:
@@ -111,7 +112,7 @@ class OSiteCopiaAsFontes(unittest.TestCase):
                 self.assertIn(marca, secao)
                 self.assertEqual(secao.count("<li>"), 4)
 
-    def test_o_site_nao_apresenta_o_adicional_como_obrigatorio(self):
+    def test_o_site_nao_apresenta_a_leitura_como_obrigatoria(self):
         frases = {
             "": "Não é necessária para cumprir a NR-1",
             "en/": "It is not required to comply with NR-1",
@@ -138,29 +139,32 @@ class APropostaCopiaAsFontes(unittest.TestCase):
     def test_o_bloco_so_aparece_a_partir_do_limite(self):
         limite = leitura_governanca.ESTABELECIMENTOS_MINIMOS
         self.assertIsNone(self.retrato(limite - 1)["leitura_governanca"])
-        self.assertNotIn("Adicional opcional", proposta_nr1.renderizar(self.retrato(limite - 1)))
-        self.assertIn("Adicional opcional", proposta_nr1.renderizar(self.retrato(limite)))
+        self.assertNotIn("Incluída e opcional", proposta_nr1.renderizar(self.retrato(limite - 1)))
+        self.assertIn("Incluída e opcional", proposta_nr1.renderizar(self.retrato(limite)))
 
-    def test_o_valor_e_o_do_motor_de_preco(self):
+    def test_proposta_nova_nao_cobra_a_avaliacao_horizontal(self):
         r = self.retrato(40)
-        calculo = pricing_nr1.simular(600, 40, pricing_nr1.TABELA_VIGENTE)
-        mensal = calculo["monthlyTotalCents"]
-        faixas = r["leitura_governanca"]["faixas"]
-        self.assertEqual(
-            [(f["de"], f["percentual"]) for f in faixas],
-            list(pricing_nr1.ESCALONAMENTO_LEITURA_GOVERNANCA),
-        )
-        for faixa in faixas:
-            with self.subTest(faixa=faixa["de"]):
-                adicional = pricing_nr1.adicional_leitura_governanca(mensal, faixa["de"])
-                self.assertEqual(faixa["mensal"], pricing_nr1.formatar_brl(adicional))
-                self.assertEqual(faixa["total_com_adicional"], pricing_nr1.formatar_brl(mensal + adicional))
-                self.assertEqual(faixa["implantacao"], pricing_nr1.formatar_brl(
-                    pricing_nr1.implantacao_leitura_governanca(mensal + adicional)))
+        self.assertEqual(r["leitura_governanca"], {"incluida": True})
+        mensal = pricing_nr1.simular(600, 40, pricing_nr1.TABELA_VIGENTE)["monthlyTotalCents"]
+        self.assertEqual(r["mensal"], pricing_nr1.formatar_brl(mensal))
         pagina = proposta_nr1.renderizar(r)
-        self.assertIn("na entrega do primeiro relatório", pagina)
-        for faixa in faixas:
-            self.assertIn(faixa["implantacao"], pagina)
+        bloco = pagina[pagina.index('<div class="adicional">'):]
+        bloco = bloco[: bloco.index("</div>")]
+        self.assertIn("sem custo adicional e sem taxa de implantação", re.sub(r"\s+", " ", bloco))
+        for cobranca in ("R$", "%", "<table", "cobrança", "Adicional opcional"):
+            self.assertNotIn(cobranca, bloco)
+
+    def test_retrato_com_faixas_continua_dizendo_o_que_propos(self):
+        """Proposta emitida com o escalonamento (01/12 a 16/12/2026)."""
+        r = self.retrato(40)
+        r["leitura_governanca"] = {"implantacao_mensalidades": 1, "faixas": [
+            {"de": 1, "ate": 3, "percentual": 30, "mensal": "R$ 1,00",
+             "total_com_adicional": "R$ 2,00", "implantacao": "R$ 3,00"}]}
+        pagina = proposta_nr1.renderizar(r)
+        for trecho in ("Adicional opcional", "1 a 3 grupos", "30% sobre", "R$ 3,00",
+                       "na entrega do primeiro relatório"):
+            self.assertIn(trecho, pagina)
+        self.assertNotIn("sem custo adicional", pagina)
 
     def test_retrato_de_percentual_unico_continua_dizendo_o_que_propos(self):
         """Proposta emitida antes do escalonamento (27/11 a 01/12/2026)."""
@@ -184,53 +188,21 @@ class APropostaCopiaAsFontes(unittest.TestCase):
         self.assertNotRegex(fonte, r"\b\d+\s?%\s+sobre")
 
 
-class OPrecoEArredondadoComoAFatura(unittest.TestCase):
-    def test_metade_arredonda_para_cima_em_inteiros(self):
-        # 2105 centavos x 30% = 631,5 centavos: a fatura cobra 632.
-        self.assertEqual(pricing_nr1.adicional_leitura_governanca(2105), 632)
-        self.assertEqual(pricing_nr1.adicional_leitura_governanca(2102), 631)
-        self.assertEqual(pricing_nr1.adicional_leitura_governanca(0), 0)
-        # 2105 x 50% = 1052,5: 1053.
-        self.assertEqual(pricing_nr1.adicional_leitura_governanca(2105, 7), 1053)
-
-    def test_o_percentual_sobe_com_o_numero_de_grupos(self):
-        """Decisão do dono, 01/12/2026: 1–3 grupos 30%, 4–6 40%, 7+ 50%."""
-        esperado = {1: 30, 3: 30, 4: 40, 6: 40, 7: 50, 40: 50}
-        for grupos, percentual in esperado.items():
-            with self.subTest(grupos=grupos):
-                self.assertEqual(pricing_nr1.percentual_leitura_governanca(grupos), percentual)
-        with self.assertRaises(ValueError):
-            pricing_nr1.percentual_leitura_governanca(0)
+class OMotorNaoTemAdicional(unittest.TestCase):
+    def test_nada_no_motor_de_preco_cobra_a_avaliacao_horizontal(self):
         self.assertEqual(
-            [(f["de"], f["ate"]) for f in pricing_nr1.faixas_leitura_governanca()],
-            [(1, 3), (4, 6), (7, None)],
-        )
-
-    def test_a_financeira_do_caso_de_origem(self):
-        """900 pessoas, 4 escritórios: os números apresentados ao dono em 01/12/2026."""
-        mensal = pricing_nr1.simular(900, 4)["monthlyTotalCents"]
-        self.assertEqual(mensal, 1556180)
-        adicional = pricing_nr1.adicional_leitura_governanca(mensal, 5)
-        self.assertEqual(mensal + adicional, 2178652)
-        self.assertEqual(pricing_nr1.implantacao_leitura_governanca(mensal + adicional), 2178652)
-
-    def test_o_adicional_nao_mexe_na_digital_da_tabela(self):
-        # A tabela é cópia do motor em TypeScript; o adicional fica fora dela.
-        self.assertNotIn("adicional", str(pricing_nr1.canonical_pricing_payload(
-            pricing_nr1.TABELA_VIGENTE)).lower())
+            [n for n in dir(pricing_nr1) if "governanca" in n.lower() or "adicional" in n.lower()], [])
 
 
 class OKitCopiaAsFontes(unittest.TestCase):
-    def test_o_kit_le_os_limites_e_o_percentual_dos_modulos(self):
+    def test_o_kit_le_os_limites_do_modulo_e_nao_cobra_adicional(self):
         gerador = (REPO / "tools" / "gerar-kit-demonstracao-nr1.py").read_text(encoding="utf-8")
         pagina = gerador[gerador.index("def documento_governanca("):gerador.index("def encerramento(")]
         self.assertIn("leitura_governanca.ESTABELECIMENTOS_MINIMOS", pagina)
         self.assertIn("leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS", pagina)
-        # Decisão do dono, 30/11/2026: como no site, o kit diz só que há um
-        # adicional; o percentual vem na proposta.
-        self.assertNotIn("ESCALONAMENTO_LEITURA_GOVERNANCA", pagina)
         self.assertNotRegex(pagina, r"\d+\s?%")
-        self.assertIn("Há um valor adicional", pagina)
+        self.assertNotIn("valor adicional", pagina)
+        self.assertIn("sem custo adicional", pagina)
         self.assertIn("documento_governanca(p)", gerador)
 
     def test_a_capa_nao_soma_estabelecimento_como_participante(self):

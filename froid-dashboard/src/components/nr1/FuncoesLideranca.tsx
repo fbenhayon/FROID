@@ -47,15 +47,7 @@ export type ResumoDaGovernanca = {
   estabelecimentos: number;
   disponivel: boolean;
   funcoes: FuncaoDoServidor[];
-  adicional: null | {
-    grupos: number;
-    setupCents: number;
-    setupLabel: string;
-    monthlyAddonCents: number;
-    monthlyAddonLabel: string;
-    monthlyTotalWithAddonCents: number;
-    monthlyTotalWithAddonLabel: string;
-  };
+  grupos_lidos: number;
   motivo: string;
 };
 
@@ -240,8 +232,8 @@ export const FuncoesLideranca: React.FC<Props> = ({
           liderança (gerentes, subgerentes, supervisores) ou uma atividade de
           linha de frente (atendimento, vendas, consultoria, operação). O
           resultado de cada grupo entra no inventário de cada estabelecimento
-          onde ele existe. É a {resumo.nome}, um serviço adicional e opcional: a
-          avaliação por estabelecimento e setor atende à NR-1 sozinha.
+          onde ele existe. É a {resumo.nome}, opcional e incluída na mensalidade:
+          a avaliação por estabelecimento e setor atende à NR-1 sozinha.
         </p>
         <p className="text-xs text-slate-400">
           Cada pessoa responde em um único grupo: o seu grupo por função ou o

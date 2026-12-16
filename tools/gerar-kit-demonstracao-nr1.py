@@ -249,7 +249,7 @@ def sumario(p: dict) -> str:
     severidade, probabilidade, nível e a fundamentação de cada classificação.</li>
     <li><b>Documento 5 — Plano de ação.</b> {c['action_plan_items']} medidas com tipo,
     prazo, acompanhamento, forma de aferição e o resultado medido da eficácia.</li>
-    <li><b>Adicional — {e(leitura_governanca.NOME)}.</b> A liderança lida por função,
+    <li><b>Opcional — {e(leitura_governanca.NOME)}.</b> A liderança lida por função,
     atravessando os estabelecimentos, com o resultado lançado no inventário de cada um.</li>
     <li><b>Encerramento — Dossiê de evidências.</b> Versão selada, base normativa e
     roteiro de resposta a uma fiscalização.</li>
@@ -570,11 +570,11 @@ def documento_plano(p: dict, responsavel: str) -> str:
 
 
 def documento_governanca(p: dict) -> str:
-    """Adicional — Leitura de Governança, com o resultado do próprio piloto.
+    """Opcional — Leitura de Governança, com o resultado do próprio piloto.
 
     Nada aqui é escrito à mão: grupos, endereços, níveis e respostas saem do
-    dossiê; os limites, de leitura_governanca. O percentual do adicional não
-    aparece no kit (decisão do dono, 30/11/2026): ele vem na proposta.
+    dossiê; os limites, de leitura_governanca. Está incluída na mensalidade,
+    sem adicional (decisão do dono, 16/12/2026).
     Dossiê sem grupo que atravesse endereços não tem esta página.
     """
     r = p["records"]
@@ -654,7 +654,7 @@ def documento_governanca(p: dict) -> str:
 
     return f"""
 <section class="pagina">
-  <p class="doc-num">Adicional</p>
+  <p class="doc-num">Opcional</p>
   <h2 class="sec">{e(leitura_governanca.NOME)} — grupos lidos por função</h2>
   <p class="base">NR-1 1.5.3.1.1.1: o PGR é por estabelecimento, podendo ser organizado por
   atividade. O MTE cita como unidades de avaliação “a função” e “o grupo de exposição similar”.
@@ -673,15 +673,14 @@ def documento_governanca(p: dict) -> str:
   <p class="mini">Quando a equipe melhora e a liderança das mesmas lojas não, a pressão não sumiu:
   mudou de camada. É o que um corte só por endereço não consegue mostrar.</p>
   {exemplo}
-  <h3>Quem pode contratar</h3>
+  <h3>Quem pode usar</h3>
   <ul>
     <li>Empresas com {leitura_governanca.ESTABELECIMENTOS_MINIMOS} ou mais estabelecimentos, para
     grupos — de liderança ou de linha de frente, como atendimento e vendas — com ao menos
     {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas, o mesmo piso de anonimato de qualquer
     setor. A condição é confirmada com o cadastro antes de abrir a campanha.</li>
-    <li>Há um valor adicional para as empresas que optarem pela avaliação horizontal, cobrado a
-    partir dessa confirmação. O valor para a sua empresa vem na proposta.</li>
-    <li>Não é necessário para cumprir a NR-1: a avaliação por estabelecimento e setor atende à
+    <li>A avaliação horizontal está incluída na mensalidade, sem custo adicional.</li>
+    <li>Não é necessária para cumprir a NR-1: a avaliação por estabelecimento e setor atende à
     norma sozinha.</li>
   </ul>
 </section>"""

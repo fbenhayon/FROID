@@ -238,7 +238,7 @@ A razão é técnica, e não comercial. Quem conhece a atividade, a organizaçã
 
 > **Campanhas ilimitadas.** Cada estabelecimento abre quantas campanhas de avaliação precisar, em qualquer setor, sem cobrança por campanha nem por setor. O valor mensal é o da tabela acima, e medir de novo nunca custa mais — o oposto do incentivo de quem cobra por levantamento.
 
-### 6.3 Adicional opcional — Leitura de Governança
+### 6.3 Incluída e opcional — Leitura de Governança
 
 > **Para empresas com mais de um endereço.** Incluir esta seção quando o cliente
 > tiver 2 ou mais estabelecimentos; nos demais casos, apagá-la antes de enviar.
@@ -249,22 +249,13 @@ grupo que atravessa os estabelecimentos, com o resultado lançado no inventário
 cada estabelecimento onde o grupo existe. Mostra se o risco nasce na política da
 empresa, numa camada da organização ou no local.
 
-| Grupos lidos por função | Adicional sobre a mensalidade | Mensal com o adicional |
-|---|---:|---:|
-| 1 a 3 grupos | **30%** | R$ `[_____]` |
-| 4 a 6 grupos | **40%** | R$ `[_____]` |
-| 7 grupos ou mais | **50%** | R$ `[_____]` |
-
-**Implantação:** uma mensalidade com o adicional (mapeamento da estrutura, dos
-grupos e dos prestadores), cobrada uma única vez, **na entrega do primeiro
-relatório**. Valor: R$ `[_____]`. A faixa é a do número de grupos confirmado na
-simulação com o cadastro.
+**Investimento:** incluída na mensalidade do item 6.1, sem custo adicional e sem
+taxa de implantação.
 
 - **Condição:** cada grupo atravessa 2 ou mais estabelecimentos e reúne ao menos
   10 pessoas, o mesmo piso de anonimato de qualquer setor. Grupos pequenos só
   publicam com alta participação; o cadastro mostra quantas respostas cada um
-  precisa antes de abrir a campanha. A cobrança do adicional só começa depois
-  dessa confirmação.
+  precisa antes de abrir a campanha.
 - **Prestadores e comissionados:** entram como qualquer participante quando atuam
   nas dependências da empresa ou em local definido no contrato (NR-1 1.5.8.1 e
   1.5.8.1.2), no grupo da sua atividade; no convite, o código do contrato
@@ -273,7 +264,7 @@ simulação com o cadastro.
   continuam valendo.
 - **Uso do resultado:** o resultado de uma função descreve condições de trabalho e
   não pode ser usado como avaliação de desempenho ou de conduta de quem a ocupa.
-- **Não é necessário para cumprir a NR-1:** a avaliação por estabelecimento e setor
+- **Não é necessária para cumprir a NR-1:** a avaliação por estabelecimento e setor
   atende à norma sozinha.
 
 ---

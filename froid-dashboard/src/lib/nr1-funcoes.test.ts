@@ -100,18 +100,11 @@ describe("a etapa no cadastro e no valor", () => {
     expect(cadastro).toContain("<FuncoesLideranca");
   });
 
-  it("o adicional nasce desmarcado e o servidor recebe a escolha, não o valor", () => {
-    expect(cadastro).toMatch(
-      /const \[contratarGovernanca, setContratarGovernanca\] = useState\(false\)/,
-    );
-    expect(cadastro).toContain("leitura_governanca: Boolean(contratarGovernanca && governanca?.adicional)");
-  });
-
-  it("a implantação aparece com o adicional, vinda do servidor", () => {
-    // Escalonamento de 01/12/2026: percentual por número de grupos e
-    // implantação cobrada na entrega do primeiro relatório (pricing_nr1).
-    expect(cadastro).toContain("governanca.adicional.setupLabel");
-    expect(cadastro).toContain("na entrega do primeiro relatório");
+  it("a leitura aparece como incluída, e a tela não cobra nem envia adicional", () => {
+    // Decisão do dono, 16/12/2026: a avaliação horizontal não tem preço próprio.
+    expect(cadastro).toContain("governanca.grupos_lidos");
+    expect(cadastro).toMatch(/incluída na mensalidade, sem\s+custo adicional/);
+    expect(cadastro).not.toMatch(/leitura_governanca:|contratarGovernanca|monthlyAddon|setupLabel/);
     expect(cadastro).not.toMatch(/\b(30|40|50)\s?%/);
   });
 

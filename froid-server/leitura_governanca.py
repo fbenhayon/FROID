@@ -84,7 +84,7 @@ def situacao_do_grupo(nome: str, estabelecimentos: int, pessoas: int) -> dict:
 
 
 def pode_oferecer(estabelecimentos: int | None) -> bool:
-    """A proposta pode apresentar o adicional a esta empresa?
+    """A proposta pode apresentar a Leitura de Governança a esta empresa?
 
     Só o número de estabelecimentos é conhecido no pedido do kit: com dois ou
     mais, algum grupo pode atravessar endereços. As pessoas de cada grupo se

@@ -482,19 +482,15 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
     if (passo === 5) void carregarValor();
   }, [passo, carregarValor]);
 
-  // Leitura de Governança na etapa Valor: o adicional só aparece quando a
-  // estrutura cadastrada o sustenta, e o valor vem do servidor. A marcação
-  // nasce desmarcada — cadastrar funções para simular não é contratar.
+  // Leitura de Governança na etapa Valor: incluída na mensalidade, só informa
+  // quantos grupos a estrutura cadastrada sustenta (conta do servidor).
   const [governanca, setGovernanca] = useState<ResumoDaGovernanca | null>(null);
-  const [contratarGovernanca, setContratarGovernanca] = useState(false);
   useEffect(() => {
     if (passo !== 5 || !organizationId) return;
     let ativo = true;
     chamar(`/api/organizations/${organizationId}/nr1/leitura-governanca`)
       .then((dados) => {
-        if (!ativo) return;
-        setGovernanca(dados as ResumoDaGovernanca);
-        if (!(dados as ResumoDaGovernanca).adicional) setContratarGovernanca(false);
+        if (ativo) setGovernanca(dados as ResumoDaGovernanca);
       })
       .catch(() => ativo && setGovernanca(null));
     return () => {
@@ -521,8 +517,6 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
         body: JSON.stringify({
           accepted: true,
           monthly_total_cents: valor.monthlyTotalCents,
-          // A escolha, nunca o valor: o servidor recalcula o adicional.
-          leitura_governanca: Boolean(contratarGovernanca && governanca?.adicional),
         }),
       });
       setPasso(6);
@@ -531,7 +525,7 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
     } finally {
       setConfirmandoValor(false);
     }
-  }, [organizationId, valor, contratarGovernanca, governanca]);
+  }, [organizationId, valor]);
 
   useEffect(() => {
     loadLegalCatalog("BR")
@@ -1488,40 +1482,24 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
                 )}
 
                 {/* Leitura de Governança: só aparece quando a estrutura
-                    cadastrada a sustenta; o valor vem do servidor. */}
-                {governanca?.adicional && (
+                    cadastrada a sustenta; não altera o valor. */}
+                {governanca && governanca.grupos_lidos > 0 && (
                   <div className="rounded-xl border border-cyan-800 bg-cyan-950/30 p-5">
-                    <label className="flex items-start gap-3 text-sm text-slate-200">
-                      <input
-                        type="checkbox"
-                        className="mt-1"
-                        checked={contratarGovernanca}
-                        onChange={(e) => setContratarGovernanca(e.target.checked)}
-                      />
-                      <span>
-                        Quero contratar a <strong>{governanca.nome}</strong>: a
-                        avaliação por grupos de função, atravessando os
-                        estabelecimentos. Para{" "}
-                        {governanca.adicional.grupos === 1
-                          ? "1 grupo lido por função"
-                          : `${governanca.adicional.grupos} grupos lidos por função`}
-                        , adicional de{" "}
-                        <strong>{governanca.adicional.monthlyAddonLabel}</strong> por
-                        mês; total com o adicional:{" "}
-                        <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>.
-                        Implantação de{" "}
-                        <strong>{governanca.adicional.setupLabel}</strong>, cobrada uma
-                        única vez, na entrega do primeiro relatório.
-                      </span>
-                    </label>
+                    <p className="text-sm text-slate-200">
+                      <strong>{governanca.nome}</strong> incluída na mensalidade, sem
+                      custo adicional:{" "}
+                      {governanca.grupos_lidos === 1
+                        ? "1 grupo lido por função"
+                        : `${governanca.grupos_lidos} grupos lidos por função`}
+                      , atravessando os estabelecimentos.
+                    </p>
                     <p className="mt-2 text-xs leading-5 text-slate-400">
-                      Opcional. Não é necessário para cumprir a NR-1: a avaliação
-                      por estabelecimento e setor atende à norma sozinha. O valor
-                      sobe com o número de grupos lidos por função.
+                      Opcional. Não é necessária para cumprir a NR-1: a avaliação por
+                      estabelecimento e setor atende à norma sozinha.
                     </p>
                   </div>
                 )}
-                {governanca && !governanca.adicional && governanca.funcoes.length > 0 && governanca.motivo && (
+                {governanca && !governanca.grupos_lidos && governanca.funcoes.length > 0 && governanca.motivo && (
                   <p className="text-xs text-slate-400">
                     Leitura de Governança indisponível para esta estrutura:{" "}
                     {governanca.motivo}.
@@ -1544,17 +1522,6 @@ export const Nr1CompanyOnboarding: React.FC<Props> = ({ user, onUserChange, onLo
                       {efetivoTotal} trabalhador(es) em {estabelecimentos.length}{" "}
                       estabelecimento(s), calculado pela tabela{" "}
                       {valor.pricingTable.code} v{valor.pricingTable.version}
-                      {contratarGovernanca && governanca?.adicional ? (
-                        <>
-                          , acrescido de{" "}
-                          <strong>{governanca.adicional.monthlyAddonLabel}</strong> da{" "}
-                          {governanca.nome} (total de{" "}
-                          <strong>{governanca.adicional.monthlyTotalWithAddonLabel}</strong>),
-                          com implantação de{" "}
-                          <strong>{governanca.adicional.setupLabel}</strong> na entrega do
-                          primeiro relatório
-                        </>
-                      ) : null}
                       .
                     </span>
                   </label>

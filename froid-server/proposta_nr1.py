@@ -130,10 +130,13 @@ def montar_retrato(
         "mensal": pricing_nr1.formatar_brl(total),
         "anual": pricing_nr1.formatar_brl(total * 12),
         "por_trabalhador": pricing_nr1.formatar_brl(calculo["perWorkerMonthCents"]),
-        # Decidido no pedido e gravado, com o percentual e os valores: a
-        # proposta já enviada não ganha, não perde e não reprecifica o bloco
-        # do adicional depois. Retrato antigo não tem a chave e não o mostra.
-        "leitura_governanca": _adicional_governanca(lead["estabelecimentos"], total),
+        # Incluída na mensalidade desde 16/12/2026 (decisão do dono). Decidido no
+        # pedido e gravado: a proposta já enviada não ganha nem perde o bloco
+        # depois, e a emitida com adicional continua mostrando o que propôs.
+        "leitura_governanca": (
+            {"incluida": True}
+            if leitura_governanca.pode_oferecer(lead["estabelecimentos"]) else None
+        ),
         "tabela": {
             "codigo": calculo["pricingTable"]["code"],
             "versao": calculo["pricingTable"]["version"],
@@ -144,36 +147,13 @@ def montar_retrato(
     }
 
 
-def _adicional_governanca(estabelecimentos: int, mensal_centavos: int) -> Optional[dict]:
-    """O adicional da Leitura de Governança, se a empresa pode contratá-lo."""
-    if not leitura_governanca.pode_oferecer(estabelecimentos):
-        return None
-    # No pedido ainda não se sabe quantos grupos a empresa vai ler por função:
-    # a proposta grava as faixas do escalonamento, cada uma com os seus valores.
-    faixas = []
-    for faixa in pricing_nr1.faixas_leitura_governanca():
-        adicional = pricing_nr1.adicional_leitura_governanca(mensal_centavos, faixa["de"])
-        total = mensal_centavos + adicional
-        faixas.append({
-            **faixa,
-            "mensal": pricing_nr1.formatar_brl(adicional),
-            "total_com_adicional": pricing_nr1.formatar_brl(total),
-            "implantacao": pricing_nr1.formatar_brl(
-                pricing_nr1.implantacao_leitura_governanca(total)
-            ),
-        })
-    return {
-        "faixas": faixas,
-        "implantacao_mensalidades": pricing_nr1.IMPLANTACAO_LEITURA_GOVERNANCA_MENSALIDADES,
-    }
-
-
 # ---------------------------------------------------------------- página ---
 def _tabela_do_adicional(adicional: dict, mensal: str, e) -> str:
     """A tabela do adicional, no formato do retrato que a proposta gravou.
 
-    Retrato a partir de 01/12/2026: faixas por número de grupos + implantação.
-    Retrato anterior: um percentual único, mostrado como foi proposto.
+    Só para propostas emitidas de 27/11 a 16/12/2026, quando havia adicional:
+    faixas por número de grupos + implantação a partir de 01/12; antes, um
+    percentual único. Proposta nova não passa por aqui.
     """
     if "faixas" not in adicional:
         return (
@@ -259,14 +239,30 @@ def renderizar(r: dict) -> str:
 
     tabela = r["tabela"]
     governanca = ""
-    adicional = r.get("leitura_governanca")
-    if isinstance(adicional, dict):
-        # O adicional é oferecido, nunca apresentado como necessário: o
-        # escopo acima atende à NR-1 sozinho. Percentual e valores vêm do
-        # retrato, calculados por pricing_nr1 no pedido.
+    leitura = r.get("leitura_governanca")
+    if isinstance(leitura, dict):
+        # A leitura é oferecida, nunca apresentada como necessária: o escopo
+        # acima atende à NR-1 sozinho.
+        if leitura.get("incluida"):
+            titulo, verbo = "Incluída e opcional", "usar"
+            cobranca = ""
+            preco = (
+                "<p class=\"mini\">Incluída na mensalidade desta proposta, sem custo adicional e sem taxa "
+                "de implantação. Não é necessária para cumprir a NR-1: a avaliação por estabelecimento "
+                "e setor atende à norma sozinha.</p>"
+            )
+        else:
+            # Proposta emitida com adicional: os valores são os do retrato.
+            titulo, verbo = "Adicional opcional", "contratar"
+            cobranca = " A\n  cobrança do adicional só começa depois dessa confirmação."
+            preco = _tabela_do_adicional(leitura, r["mensal"], e) + (
+                "\n<p class=\"mini\">Não é necessário para cumprir a NR-1: o escopo desta proposta "
+                "atende à norma\nsozinho. O adicional não está incluído no total da tabela anterior e "
+                "só é cobrado por quem o\ncontratar, a partir da confirmação da condição acima.</p>"
+            )
         governanca = f"""<div class="adicional">
-<h3>Adicional opcional — {e(leitura_governanca.NOME)}</h3>
-<p>Com {estab}, a {e(r['empresa'])} pode contratar a avaliação por função: a liderança
+<h3>{titulo} — {e(leitura_governanca.NOME)}</h3>
+<p>Com {estab}, a {e(r['empresa'])} pode {verbo} a avaliação por função: a liderança
 (gerentes, subgerentes, supervisores) ou uma atividade de linha de frente (atendimento, vendas,
 consultoria, operação) lida como um grupo que atravessa os endereços, com o resultado lançado no
 inventário de cada estabelecimento onde o grupo existe. No inventário de cada endereço, os grupos
@@ -276,19 +272,15 @@ organização ou no local.</p>
   <li>Condição: cada grupo atravessa {leitura_governanca.ESTABELECIMENTOS_MINIMOS} ou mais
   estabelecimentos e reúne ao menos {leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas, o mesmo
   piso de anonimato de qualquer setor. Grupos pequenos só publicam com alta participação; a
-  simulação com o cadastro, antes de abrir a campanha, mostra quantas respostas cada um precisa. A
-  cobrança do adicional só começa depois dessa confirmação.</li>
+  simulação com o cadastro, antes de abrir a campanha, mostra quantas respostas cada um precisa.{cobranca}</li>
   <li>O anonimato não muda: cada pessoa responde em um único grupo, e os mínimos da seção 7
   continuam valendo.</li>
   <li>O resultado de cada função descreve condições de trabalho e não pode ser usado como
   avaliação de desempenho ou de conduta de quem a ocupa (cláusula 2.3 do Contrato).</li>
-  <li>Para contratar, a planilha da seção 4 ganha uma aba “Grupos por função”: grupo,
+  <li>Para {verbo}, a planilha da seção 4 ganha uma aba “Grupos por função”: grupo,
   estabelecimento e número de pessoas.</li>
 </ul>
-{_tabela_do_adicional(adicional, r['mensal'], e)}
-<p class="mini">Não é necessário para cumprir a NR-1: o escopo desta proposta atende à norma
-sozinho. O adicional não está incluído no total da tabela anterior e só é cobrado por quem o
-contratar, a partir da confirmação da condição acima.</p>
+{preco}
 </div>"""
     return f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">

@@ -14207,21 +14207,6 @@ async def nr1_pricing_acceptance(organization_id: str, request: Request):
             ),
         )
 
-    # Leitura de Governança: só com a marcação explícita da empresa, e só se a
-    # estrutura cadastrada a sustenta. O adicional é RECALCULADO aqui, como o
-    # resto: a tela informa a escolha, nunca o valor.
-    if body.get("leitura_governanca") is True:
-        resumo = _nr1_leitura_governanca_resumo(context, unidades, calculo)
-        if not resumo["adicional"]:
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    "a estrutura cadastrada não sustenta a Leitura de Governança: "
-                    + (resumo["motivo"] or "nenhuma função atravessa os estabelecimentos")
-                ),
-            )
-        calculo = {**calculo, "leituraGovernanca": resumo["adicional"]}
-
     email = _normalize_email(user.get("email") or "")
     perfil = PROFESSIONAL_PROFILES.get(email)
     account_type = str((perfil or {}).get("account_type") or "nr1_company")
@@ -14367,15 +14352,14 @@ async def update_nr1_unit(organization_id: str, unit_id: str, request: Request):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-def _nr1_leitura_governanca_resumo(
-    context: AccessContext, unidades: list[dict], calculo: Optional[dict],
-) -> dict:
-    """Quem pode contratar a Leitura de Governança, e por quanto, AGORA.
+def _nr1_leitura_governanca_resumo(context: AccessContext, unidades: list[dict]) -> dict:
+    """O que a Leitura de Governança pode ler nesta empresa, AGORA.
 
-    Tudo é derivado da estrutura que a empresa cadastrou e das fontes únicas
-    (leitura_governanca, pricing_nr1). `adicional` só existe quando a empresa
-    alcança o mínimo de estabelecimentos E tem ao menos uma função que
-    atravessa endereços e é lida separadamente.
+    Tudo é derivado da estrutura que a empresa cadastrou e da fonte única
+    (leitura_governanca). `grupos_lidos` conta as funções que atravessam
+    endereços e são lidas separadamente, e é zero abaixo do mínimo de
+    estabelecimentos. Não há preço aqui: está incluída na mensalidade
+    (decisão do dono, 16/12/2026).
     """
     estabelecimentos = [u for u in unidades if u["unit_type"] == "site"]
     grupos = TENANT_STORE.nr1_function_groups(
@@ -14403,27 +14387,6 @@ def _nr1_leitura_governanca_resumo(
             "nenhuma função atravessa os estabelecimentos com ao menos "
             f"{leitura_governanca.PESSOAS_NA_FUNCAO_MINIMAS} pessoas"
         )
-    adicional = None
-    if disponivel and elegiveis and calculo:
-        # O percentual sobe com o número de grupos (pricing_nr1, escalonamento
-        # de 01/12/2026); a implantação é cobrada na entrega do 1º relatório.
-        grupos_lidos = len(elegiveis)
-        centavos = pricing_nr1.adicional_leitura_governanca(
-            calculo["monthlyTotalCents"], grupos_lidos
-        )
-        total = calculo["monthlyTotalCents"] + centavos
-        implantacao = pricing_nr1.implantacao_leitura_governanca(total)
-        adicional = {
-            "percentual": pricing_nr1.percentual_leitura_governanca(grupos_lidos),
-            "grupos": grupos_lidos,
-            "monthlyAddonCents": centavos,
-            "monthlyAddonLabel": pricing_nr1.formatar_brl(centavos),
-            "monthlyTotalWithAddonCents": total,
-            "monthlyTotalWithAddonLabel": pricing_nr1.formatar_brl(total),
-            "setupCents": implantacao,
-            "setupLabel": pricing_nr1.formatar_brl(implantacao),
-            "functions": [f["unit_id"] for f in elegiveis],
-        }
     return {
         "nome": leitura_governanca.NOME,
         "estabelecimentos_minimos": leitura_governanca.ESTABELECIMENTOS_MINIMOS,
@@ -14431,30 +14394,24 @@ def _nr1_leitura_governanca_resumo(
         "estabelecimentos": len(estabelecimentos),
         "disponivel": disponivel,
         "funcoes": funcoes,
-        "adicional": adicional,
+        "grupos_lidos": len(elegiveis) if disponivel else 0,
         "motivo": motivo,
     }
 
 
 @app.get("/api/organizations/{organization_id}/nr1/leitura-governanca")
 async def nr1_leitura_governanca(organization_id: str, request: Request):
-    """Funções de liderança, onde cada uma existe e o adicional, se couber.
+    """Funções de liderança, onde cada uma existe e quantas são lidas.
 
     A etapa "Funções de liderança" do cadastro e a etapa "Valor" leem daqui;
-    os limites e o valor não são escritos na tela.
+    os limites não são escritos na tela.
     """
     context = _require_enterprise_context(request, organization_id, "nr1.unit.list")
     _require_nr1_persistence()
     unidades = TENANT_STORE.nr1_list_units(
         organization_id=organization_id, membership_id=context.membership_id
     )
-    estabelecimentos = [u for u in unidades if u["unit_type"] == "site"]
-    trabalhadores = sum(int(u.get("headcount") or 0) for u in estabelecimentos)
-    calculo = None
-    if estabelecimentos and trabalhadores > 0:
-        tabela, _procedencia = _nr1_pricing_tabela_vigente()
-        calculo = pricing_nr1.simular(trabalhadores, len(estabelecimentos), tabela)
-    return _nr1_leitura_governanca_resumo(context, unidades, calculo)
+    return _nr1_leitura_governanca_resumo(context, unidades)
 
 
 @app.put("/api/organizations/{organization_id}/nr1/units/{unit_id}/coverage")
