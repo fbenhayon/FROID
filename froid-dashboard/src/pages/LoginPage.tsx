@@ -2,6 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { FroidUser } from "../App";
 import { apiUrl } from "../lib/api";
+import {
+  medirEventoDeAcesso,
+  medirTelaDeAcesso,
+  telaDeAcesso,
+} from "../lib/estatisticas-acesso";
 import { rememberProfessionalEmail } from "../lib/professional-prompts";
 import {
   defaultAuthenticatedPath,
@@ -88,6 +93,11 @@ export const LoginPage: React.FC<Props> = ({
   );
 
   const criando = mode === "criar";
+
+  // Uma contagem por abertura da tela; trocar de aba é evento, não outra visita.
+  useEffect(() => {
+    medirTelaDeAcesso(telaDeAcesso(window.location.hash, initialMode));
+  }, [initialMode]);
 
   const completeLogin = async (
     payload: Record<string, string>,
@@ -215,6 +225,7 @@ export const LoginPage: React.FC<Props> = ({
       });
       setDevLink(String(data.dev_link || ""));
       setCadastroEnviado(true);
+      medirEventoDeAcesso("app-cadastro-email-enviado");
     } catch (err: any) {
       setError(err.message || "Não foi possível concluir o cadastro");
     } finally {
@@ -307,7 +318,10 @@ export const LoginPage: React.FC<Props> = ({
               <button
                 key={opcao}
                 type="button"
-                onClick={() => trocarModo(opcao)}
+                onClick={() => {
+                  if (opcao === "criar" && !criando) medirEventoDeAcesso("app-aba-criar-acesso");
+                  trocarModo(opcao);
+                }}
                 className={
                   "rounded-md px-3 py-2 text-sm font-bold transition " +
                   (mode === opcao
